@@ -126,7 +126,7 @@ body:not(.p-totals) #dayTable tfoot,body:not(.p-totals) #expTable tfoot{display:
   <h1>حسابات الرنين - الغزالية</h1>
   <p>تسجيل المرضى وأجور الأطباء والمصاريف. كل ما يُسجَّل يصل لكل الأجهزة.</p>
   </div>
-  <div class="who"><span id="whoName"></span><button id="outBtn" type="button">خروج</button></div>
+  <div class="who"><span id="whoName"></span><button id="instTop" type="button" hidden>⬇ تثبيت التطبيق</button><button id="outBtn" type="button">خروج</button></div>
 </header>
 <div id="saveBar" class="savebar warn"><span id="saveMsg">جارِ الاتصال…</span><span id="saveBtns"></span></div>
 <nav>
@@ -198,6 +198,7 @@ body:not(.p-totals) #dayTable tfoot,body:not(.p-totals) #expTable tfoot{display:
       <button class="btn" onclick="window.print()">طباعة</button>
       <button class="btn sec" id="csvBtn">تصدير Excel (CSV)</button>
     </div>
+    <div class="row"><label>سحب ملف Excel لشهر كامل (كل المرضى وبياناتهم والمصاريف)<select id="xlMonth"></select></label><button class="btn" id="xlBtn">تحميل Excel الشهر</button></div>
   </div>
   <div class="stats" id="stats"></div>
   <div class="card"><h2>توزيع صافي الأرباح على المساهمين (بالتساوي)</h2><div class="tablewrap"><table id="partners"></table></div><p class="hint">يمكن تغيير أسماء المساهمين من صفحة التخصيص.</p></div>
@@ -252,7 +253,7 @@ body:not(.p-totals) #dayTable tfoot,body:not(.p-totals) #expTable tfoot{display:
     <div class="permsNew" id="stPerms"></div>
     <div class="row"><button class="btn" id="stAdd">إضافة الحساب</button></div>
   </div>
-  <div class="card"><h2>التحديثات</h2><p class="hint">نسخة التطبيق 1.0. التطبيق يتحدّث وحده؛ إذا لم يظهر الجديد أغلقه وافتحه مرتين.</p>
+  <div class="card"><h2>التحديثات</h2><p class="hint">نسخة التطبيق 1.2. التطبيق يتحدّث وحده؛ إذا لم يظهر الجديد أغلقه وافتحه مرتين.</p>
     <h2 style="font-size:15px">تثبيت التطبيق</h2>
     <button class="btn" id="instBtn" hidden>تثبيت التطبيق على هذا الجهاز</button>
     <ul class="hint" style="line-height:1.9"><li>الآيفون: افتح الرابط في Safari ← زر المشاركة ← «إضافة إلى الشاشة الرئيسية».</li><li>الأندرويد: افتح الرابط في Chrome ← القائمة ⋮ ← «تثبيت التطبيق».</li><li>الحاسبة: في Chrome أو Edge اضغط أيقونة التثبيت في شريط العنوان.</li><li>بعد أول فتح يعمل بدون إنترنت، وما يُسجَّل يُرسل عند رجوع الإنترنت.</li></ul>
@@ -283,6 +284,7 @@ body:not(.p-totals) #dayTable tfoot,body:not(.p-totals) #expTable tfoot{display:
     <div class="row">
       <button class="btn" id="mrWord">تحميل التقرير Word</button>
       <button class="btn sec" id="mrPdf">طباعة / حفظ PDF</button>
+      <button class="btn sec" id="mrXlsx">تحميل Excel الشهر</button>
       <span class="hint">للحفظ PDF: اضغط «طباعة / حفظ PDF» ثم اختر من الطابعات «Save as PDF» أو «حفظ بتنسيق PDF».</span>
     </div>
   </div>
@@ -651,9 +653,14 @@ else {
       const n=x.data(); if(stable(n.perms||{})!==stable(myInfo.perms||{})||n.role!==myInfo.role){ myInfo=n; subscribe(); toast('تم تحديث صلاحياتك'); } else myInfo=n; },()=>{});
   });
 }
-let instEvt=null; addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); instEvt=e; $('instBtn').hidden=false; });
-$('instBtn').onclick=async()=>{ if(!instEvt) return; instEvt.prompt(); await instEvt.userChoice; instEvt=null; $('instBtn').hidden=true; };
-if('serviceWorker' in navigator&&location.protocol==='https:') navigator.serviceWorker.register('sw.js').catch(()=>{});
+let instEvt=null; addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); instEvt=e; $('instBtn').hidden=false; $('instTop').hidden=false; });
+async function doInstall(){ if(instEvt){ instEvt.prompt(); await instEvt.userChoice; instEvt=null; $('instBtn').hidden=true; $('instTop').hidden=true; }
+  else alert('الآيفون: افتح الرابط في Safari ← زر المشاركة ← «إضافة إلى الشاشة الرئيسية».'); }
+$('instBtn').onclick=doInstall; $('instTop').onclick=doInstall;
+// الآيفون لا يعرض زر تثبيت تلقائي: نُظهر الزر مع الشرح إذا لم يكن مثبّتاً
+if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!navigator.standalone) $('instTop').hidden=false;
+addEventListener('appinstalled',()=>{ $('instTop').hidden=true; $('instBtn').hidden=true; });
+if('serviceWorker' in navigator&&window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(()=>{});
 setStatus();
 </script>
 <script>
@@ -799,7 +806,7 @@ const MRLib = (function(){
       d=`<div class="mr-d ${cls}">${same?'= نفس الشهر الماضي':(up?'▲ ':'▼ ')+(money===false?N(Math.abs(diff)):short(Math.abs(diff)))+(pct!=null?` (${Math.abs(pct)}%)`:'')+' عن الشهر الماضي'}</div>`; } }
     return `<div class="stat"><div class="k">${E(label)}</div><div class="v">${money===false?N(val):N(val)}</div>${d}</div>`;
   }
-  return {AR_MONTHS,COLORS,E,N,monthName,prevMonth,lastDay,monthsBack,nowYM,longDate,short,barChart,hBars,printBlocks,saveDocx,docxBlob,kpi};
+  return {zip,AR_MONTHS,COLORS,E,N,monthName,prevMonth,lastDay,monthsBack,nowYM,longDate,short,barChart,hBars,printBlocks,saveDocx,docxBlob,kpi};
 })();
 
 const MR_APP={examCompare:true,examTitle:'نوع الفحص',examLabel:e=>e.exam||'—',dyeLabel:e=>e.contrast?'مع صبغة':'بدون',isContrast:e=>!!e.contrast,
@@ -917,6 +924,75 @@ const MR_APP={examCompare:true,examTitle:'نوع الفحص',examLabel:e=>e.exam
   window.MR={refresh,blocks,stats};
 })();
 
+</script>
+<script>
+/* ===== سحب ملف Excel لشهر كامل (كل المرضى وبياناتهم + المصاريف + ملخص) ===== */
+(function(){
+  const L=MRLib;
+  const X=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const col=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26|0;}return s;};
+  // st: 0 عادي، 1 عنوان، 2 رقم، 3 مجموع نص، 4 مجموع رقم، 5 عنوان كبير
+  function cell(v,r,c,st){ const ref=col(c)+r;
+    if(v&&typeof v==='object'&&v.f) return `<c r="${ref}" s="${st||4}"><f>${X(v.f)}</f><v>${+v.v||0}</v></c>`;
+    if(typeof v==='number') return `<c r="${ref}" s="${st||2}"><v>${v}</v></c>`;
+    if(v===''||v==null) return st?`<c r="${ref}" s="${st}"/>`:'';
+    return `<c r="${ref}" t="inlineStr" s="${st||0}"><is><t xml:space="preserve">${X(v)}</t></is></c>`; }
+  function sheet(rows,widths){ // rows: [[cells], style]
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
+      '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+
+      '<cols>'+widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>'+
+      rows.map((rw,ri)=>`<row r="${ri+1}">`+rw[0].map((v,ci)=>cell(v,ri+1,ci,typeof rw[1]==='function'?rw[1](v,ci):rw[1])).join('')+'</row>').join('')+
+      '</sheetData></worksheet>'; }
+  const STY='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+    '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>'+
+    '<fonts count="3"><font><sz val="12"/><name val="Arial"/></font><font><b/><sz val="12"/><name val="Arial"/></font><font><b/><sz val="14"/><color rgb="FF0E6B5C"/><name val="Arial"/></font></fonts>'+
+    '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEFEA"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4F6F9"/></patternFill></fill></fills>'+
+    '<borders count="2"><border/><border><left style="thin"><color rgb="FFBBBBBB"/></left><right style="thin"><color rgb="FFBBBBBB"/></right><top style="thin"><color rgb="FFBBBBBB"/></top><bottom style="thin"><color rgb="FFBBBBBB"/></bottom></border></borders>'+
+    '<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="6">'+
+    '<xf borderId="1" applyBorder="1"/>'+
+    '<xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center"/></xf>'+
+    '<xf numFmtId="164" borderId="1" applyNumberFormat="1" applyBorder="1"/>'+
+    '<xf fontId="1" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>'+
+    '<xf numFmtId="164" fontId="1" fillId="3" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>'+
+    '<xf fontId="2" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  function build(ym){
+    const s=MR.stats(ym), E=s.E, Xp=s.X, title=CFG.branch+' — '+L.monthName(ym), sheets=[];
+    const H=['ت','التاريخ','اسم المريض','نوع الفحص','المبلغ','الطبيب المرسل','نوع الإرسال','الطبيب الفاحص (الاخصائي)','الصبغة','مبلغ التقرير','ملاحظات'];
+    const n=E.length, last=n+2;
+    sheets.push(['المرضى',sheet([[['مرضى '+title],5],[H,1],
+      ...E.map((e,i)=>[[i+1,e.date,e.patient||'',e.exam||'',+e.fee||0,e.ref||'',e.refType||'',e.doctor||'',e.contrast?'مع صبغة':'بدون',e.noReport?0:(+e.docFee||0),e.noReport?'بدون تقرير':''],(v,c)=>typeof v==='number'?2:0]),
+      [['','المجموع',n+' مريض','',{f:`SUM(E3:E${last})`,v:s.income},'','','','',{f:`SUM(J3:J${last})`,v:s.docs},''],(v,c)=>c===4||c===9?4:3]],
+      [5,12,26,14,13,18,12,22,11,13,13])]);
+    const m=Xp.length, xl=m+2;
+    sheets.push(['المصاريف',sheet([[['مصاريف '+title],5],[['ت','التاريخ','البيان','المبلغ'],1],
+      ...Xp.map((x,i)=>[[i+1,x.date,x.desc||'',+x.amount||0],(v)=>typeof v==='number'?2:0]),
+      [['','المجموع','',{f:`SUM(D3:D${xl})`,v:s.other}],(v,c)=>c===3?4:3]],[5,12,30,14])]);
+    const sum=[[['ملخص '+title],5],[['البند','القيمة'],1],
+      [['عدد المرضى',n],0],[['منهم مع صبغة',E.filter(e=>e.contrast).length],0],
+      [['مجموع المدخلات (أجور الفحوصات)',s.income],0],[['مجموع أجور الأطباء الفاحصين',s.docs],0],[['مجموع المصاريف',s.other],0]];
+    if(can('profit')){ sum.push([['الصافي (المدخلات − المصاريف الكاملة)',s.net],0]);
+      if(s.S.deductAdmin) sum.push([['حصة الإدارة ('+s.S.adminPct+'%)',s.adm],0]);
+      sum.push([['صافي الأرباح للتوزيع',s.profit],0]); s.shares.forEach(p=>sum.push([['حصة '+p.name+' ('+p.label+')',p.amt],0])); }
+    const g={}; E.forEach(e=>{const k=e.doctor||'—';g[k]=g[k]||[0,0];g[k][0]++;g[k][1]+=e.noReport?0:(+e.docFee||0);});
+    sum.push([[''],0],[['الطبيب الفاحص','عدد الفحوصات','أجور التقارير'],1],...Object.keys(g).map(k=>[[k,g[k][0],g[k][1]],0]));
+    const t={}; E.forEach(e=>{const k=e.exam||'—';t[k]=t[k]||[0,0];t[k][0]++;t[k][1]+=+e.fee||0;});
+    sum.push([[''],0],[['نوع الفحص','العدد','المبلغ'],1],...Object.keys(t).sort((a,b)=>t[b][0]-t[a][0]).map(k=>[[k,t[k][0],t[k][1]],0]));
+    sheets.push(['الملخص',sheet(sum.map(r=>[r[0],r[1]||((v)=>typeof v==='number'?2:0)]),[34,16,16])]);
+    const files=[['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'</Types>'],
+      ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>'+sheets.map((x,i)=>`<sheet name="${X(x[0])}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+`<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+      ['xl/styles.xml',STY], ...sheets.map((x,i)=>[`xl/worksheets/sheet${i+1}.xml`,x[1]])];
+    return new Blob([L.zip(files)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  }
+  function download(ym){ const a=document.createElement('a'); a.href=URL.createObjectURL(build(ym)); a.download='رنين-الغزالية-'+ym+'.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+  function fillMonths(){ const sel=document.getElementById('xlMonth'), cur=sel.value; const ms=new Set([L.nowYM()]); db.entries.forEach(e=>e.date&&ms.add(e.date.slice(0,7))); db.expenses.forEach(x=>x.date&&ms.add(x.date.slice(0,7)));
+    const l=[...ms].sort().reverse(); sel.innerHTML=l.map(m=>`<option value="${m}">${L.monthName(m)}</option>`).join(''); if(l.includes(cur)) sel.value=cur; }
+  document.getElementById('xlBtn').onclick=()=>download(document.getElementById('xlMonth').value);
+  document.getElementById('mrXlsx').onclick=()=>download(document.getElementById('mrMonth').value);
+  const _r=render; render=function(){ _r.apply(this,arguments); fillMonths(); }; fillMonths();
+  window.MRXLSX={build};
+})();
 </script>
 </body>
 </html>
