@@ -1,0 +1,32 @@
+    // ===== برنامج حسابات الرنين (منفصل عن السونار) =====
+    // يُلصق داخل نفس ملف القواعد قبل آخر قوسين. غيّر DOCTOR_EMAIL إلى إيميل الطبيب.
+    function mriP() { return /databases/$(database)/documents/mri_staff/$(request.auth.uid); }
+    function mriIn() { return request.auth != null && exists(mriP()); }
+    function mriMe() { return get(mriP()).data; }
+    function mriDoc() { return mriIn() && mriMe().role == 'doc'; }
+    function mriCan(p) { return mriIn() && (mriMe().role == 'doc' || mriMe().get('perms', {}).get(p, false) == true); }
+    function mriReadAll() { return mriCan('all') || mriCan('totals') || mriCan('profit'); }
+    // «حديث» = اليوم أو الأمس (لمن لا يملك صلاحية كل الأيام)
+    function mriRecent(d) { return d.get('dn', 0) >= request.time.toMillis() / 86400000 - 2; }
+    match /mri_staff/{uid} {
+      allow read: if mriIn() && (uid == request.auth.uid || mriDoc());
+      allow create: if (request.auth != null && uid == request.auth.uid
+                        && request.auth.token.email == 'DOCTOR_EMAIL'
+                        && request.resource.data.role == 'doc')
+                    || (mriDoc() && request.resource.data.role == 'sec');
+      allow update: if mriDoc() && resource.data.role == 'sec' && request.resource.data.role == 'sec';
+      allow delete: if mriDoc() && resource.data.role == 'sec';
+    }
+    match /mri_entries/{id} {
+      allow read: if mriReadAll() || (mriIn() && mriRecent(resource.data));
+      allow create: if mriCan('add') && (mriCan('all') || mriRecent(request.resource.data));
+      allow update: if mriCan('edit') && (mriCan('all') || (mriRecent(resource.data) && mriRecent(request.resource.data)));
+      allow delete: if mriCan('edit') && (mriCan('all') || mriRecent(resource.data));
+    }
+    match /mri_expenses/{id} {
+      allow read: if mriReadAll() || (mriIn() && mriRecent(resource.data));
+      allow create: if mriCan('exp') && (mriCan('all') || mriRecent(request.resource.data));
+      allow update: if mriCan('edit') && (mriCan('all') || (mriRecent(resource.data) && mriRecent(request.resource.data)));
+      allow delete: if mriCan('edit') && (mriCan('all') || mriRecent(resource.data));
+    }
+    match /mri_settings/{id} { allow read: if mriIn(); allow write: if mriDoc(); }
