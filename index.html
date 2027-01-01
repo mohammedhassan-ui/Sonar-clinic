@@ -30,6 +30,7 @@ h1{font-size:30px;line-height:1.1;margin:0;font-weight:700}
 .sub{opacity:.85;font-size:14px}
 .role{display:flex;background:rgba(255,255,255,.12);border-radius:12px;padding:4px;gap:4px}
 .role button{background:none;border:0;color:#fff;font:inherit;font-weight:600;padding:8px 16px;border-radius:9px;min-height:44px;cursor:pointer}
+.btn[hidden],.row[hidden]{display:none}
 .clinicSel{width:auto;min-height:44px;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:12px;font-weight:700;padding:8px 12px}.clinicSel option{color:#10222a}.clinicSel[hidden]{display:none}
 .b-cl{background:#e8eaf6;color:#283593}
 .gear{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:0;color:#fff;font:inherit;font-weight:600;padding:8px 14px;border-radius:12px;min-height:44px;cursor:pointer}
@@ -175,6 +176,8 @@ header{padding-top:max(14px,env(safe-area-inset-top))!important}
 <div class="grid two">
   <div class="card">
     <h2>أرشيف المرضى</h2>
+    <button class="btn lite" id="impBtn" style="width:100%;margin-bottom:8px">📄 إضافة تقرير Word إلى ملف مريض</button>
+    <input type="file" id="impFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
     <input id="aSearch" placeholder="ابحث بالاسم أو الهاتف…">
     <div class="mut" id="aCount" style="margin:8px 0"></div>
     <div class="plist" id="aList"></div>
@@ -320,6 +323,20 @@ header{padding-top:max(14px,env(safe-area-inset-top))!important}
   </div>
 </div>
 
+<div class="dlg" id="impDlg" role="dialog" aria-modal="true" aria-labelledby="impTitle">
+  <div class="card" style="max-width:640px">
+    <div class="bar" style="justify-content:space-between"><h2 id="impTitle" style="margin:0">إضافة تقرير إلى ملف مريض</h2><button class="btn lite sm" data-close>إغلاق</button></div>
+    <div class="mut" id="impInfo"></div>
+    <label for="impPat">المريض</label><select id="impPat"></select>
+    <div id="impNewWrap" hidden><label for="impNew">اسم المريض الجديد</label><input id="impNew"></div>
+    <label for="impVis">يُحفظ مع</label><select id="impVis"></select>
+    <div class="row" id="impExtWrap"><div><label for="impDate">تاريخ التقرير</label><input type="date" id="impDate"></div><div><label for="impExam">الفحص</label><input id="impExam"></div></div>
+    <label for="impFind">Findings</label><textarea id="impFind" dir="ltr" style="min-height:160px"></textarea>
+    <label for="impImp">Impression</label><textarea id="impImp" dir="ltr" style="min-height:70px"></textarea>
+    <button class="btn" id="impSave" style="margin-top:12px;width:100%">حفظ في ملف المريض</button>
+  </div>
+</div>
+
 <!-- نافذة القالب -->
 <div class="dlg" id="tplDlg" role="dialog" aria-modal="true" aria-labelledby="tplTitle">
   <div class="card">
@@ -356,7 +373,7 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+
 const money=n=>(Number(n)||0).toLocaleString('en-US');
 const priceTxt=n=>(Number(n)||0)?money(n):'مجاني';
 const clB=v=>multi()&&!effClinic()&&v.clinic?' <span class="badge b-cl">'+esc(clName(v.clinic))+'</span>':'';
-const isFree=v=>!(Number(v.price)||0);const freeB=v=>isFree(v)?' <span class="badge b-free">مجاني</span>':'';
+const isFree=v=>!v.ext&&!(Number(v.price)||0);const freeB=v=>isFree(v)?' <span class="badge b-free">مجاني</span>':'';
 const num=s=>Number(String(s??'').replace(/[^\d.]/g,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)))||0;
 const toEn=s=>String(s??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
 const norm=s=>String(s??'').replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/\s+/g,' ').trim().toLowerCase();
@@ -500,7 +517,7 @@ $('regForm').onsubmit=async e=>{e.preventDefault();
   toast((isOld?'مراجع سابق':'مريض جديد')+' — تم الحفظ');resetForm();$('fName').focus();
 };
 
-function dayRows(d){return Object.values(S.visits).filter(v=>v.date===d&&inClinic(v)).sort((a,b)=>a.created-b.created)}
+function dayRows(d){return Object.values(S.visits).filter(v=>v.date===d&&!v.ext&&inClinic(v)).sort((a,b)=>a.created-b.created)}
 function renderDay(){const d=$('dayPick').value||today();const r=dayRows(d);const tot=r.reduce((s,v)=>s+(v.price||0),0);
   $('dayKpis').innerHTML=`<div class="kpi"><b>${r.length}</b><span>مريض</span></div><div class="kpi"><b>${r.filter(isFree).length}</b><span>مجاني</span></div><div class="kpi"><b>${r.filter(v=>v.done).length}</b><span>تقرير جاهز</span></div>`;
   $('dayTable').innerHTML=r.length?`<thead><tr><th>ت</th><th>الاسم</th><th>الفحص</th><th>السعر</th><th>الحالة</th><th>سجّلته</th><th>التقرير</th><th></th></tr></thead><tbody>`+r.map((v,i)=>`<tr class="${isFree(v)?'free':v.old?'ret':'newp'}"><td>${i+1}</td><td><b>${esc(v.name)}</b>${freeB(v)}${clB(v)}</td><td>${esc(v.exam)}</td><td>${priceTxt(v.price)}</td><td><span class="badge ${v.old?'b-old':'b-new'}">${v.old?'مراجع':'جديد'}</span></td><td>${esc(v.by||'')}</td><td>${v.done?`<button class="btn lite sm" data-v="${esc(v.id)}" data-a="dl">تنزيل التقرير</button>`:'<span class="badge b-norep">بانتظار الطبيب</span>'}</td><td><span class="bar"><button class="btn lite sm" data-v="${esc(v.id)}" data-a="ed">تعديل</button><button class="btn lite sm" data-v="${esc(v.id)}" data-a="rm">حذف</button></span></td></tr>`).join('')+'</tbody>':'<tr><td class="empty">لا يوجد مرضى في هذا اليوم</td></tr>';
@@ -532,7 +549,7 @@ $('qTable').onclick=e=>{const b=e.target.closest('[data-v]');if(b)openReport(b.d
 
 /* ---------- الأرشيف ---------- */
 let selPid=null;
-function renderArchive(){const q=$('aSearch').value;let l=q.trim()?findPatients(q):Object.values(S.patients).filter(inClinic);
+function renderArchive(){$('impBtn').hidden=role!=='doc';const q=$('aSearch').value;let l=q.trim()?findPatients(q):Object.values(S.patients).filter(inClinic);
   l.sort((a,b)=>{const x=visitsOf(a.id)[0],y=visitsOf(b.id)[0];return((y?.date||'')+(y?.created||'')).localeCompare((x?.date||'')+(x?.created||''))});
   $('aCount').textContent=l.length+' مريض';
   $('aList').innerHTML=l.slice(0,200).map(p=>{const vs=visitsOf(p.id);return`<button data-p="${esc(p.id)}" class="${p.id===selPid?'on':''}"><span><b>${esc(p.name)}</b><br><span class="mut">${esc(p.phone||'')}</span></span><span class="mut">${vs.length} فحص<br>${vs[0]?fmtDate(vs[0].date):''}</span></button>`}).join('')||'<div class="empty">لا توجد نتائج</div>';
@@ -555,6 +572,99 @@ $('aDetail').onclick=async e=>{const t=e.target;
   else if(t.id==='pEdit'){const p=Object.assign({},S.patients[selPid]);const n=await askText('اسم المريض: '+p.name+' — اكتب الاسم الجديد (أو اتركه)');if(n)p.name=n;const ph=await askText('الهاتف: '+(p.phone||'—')+' — اكتب الجديد (أو اتركه)');if(ph)p.phone=ph;const ag=await askText('العمر: '+(p.age||'—')+' — اكتب الجديد (أو اتركه)');if(ag)p.age=ag;await put('patients',p);for(const v of visitsOf(p.id))if(v.name!==p.name)await put('visits',Object.assign({},v,{name:p.name}));}
   else if(t.id==='pDel'){const p=S.patients[selPid];if(await ask('حذف '+p.name+' وكل فحوصاته نهائياً؟')){for(const v of visitsOf(p.id))await del('visits',v.id);await del('patients',p.id);selPid=null;renderArchive()}}
 };
+
+/* ---------- قراءة تقرير Word ---------- */
+const RI=(()=>{const AR_MONTHS = ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
+function norm(s) {
+  return String(s || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+    .replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/\s+/g, ' ').trim();
+}
+async function unzipEntry(buf, wanted) {
+  const v = new DataView(buf); let eocd = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 70000); i--) if (v.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('ملف غير صالح');
+  const n = v.getUint16(eocd + 10, true); let p = v.getUint32(eocd + 16, true); const dec = new TextDecoder();
+  for (let k = 0; k < n; k++) {
+    const method = v.getUint16(p + 10, true), csize = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
+    const name = dec.decode(new Uint8Array(buf, p + 46, nl));
+    if (name === wanted) {
+      const start = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true); const data = new Uint8Array(buf, start, csize);
+      if (method === 0) return dec.decode(data);
+      const s = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+      return await new Response(s).text();
+    }
+    p += 46 + nl + xl + cl;
+  }
+  throw new Error('ما لكيت نص التقرير داخل الملف');
+}
+function docxLines(xml) {
+  const doc = new DOMParser().parseFromString(xml, 'application/xml'); const out = [];
+  for (const p of doc.getElementsByTagName('w:p')) {
+    let t = ''; const walk = n => { for (const c of n.childNodes) { if (c.nodeName === 'w:t') t += c.textContent; else if (c.nodeName === 'w:tab') t += ' '; else if (c.nodeName === 'w:br') t += '\n'; else if (c.childNodes && c.nodeName !== 'w:p') walk(c); } };
+    walk(p); out.push(t.replace(/\u00a0/g, ' ').trimEnd());
+  }
+  return out;
+}
+function parseArDate(s) {
+  const t = norm(s); const months = AR_MONTHS.map(norm);
+  for (let i = 11; i >= 0; i--) { const m = t.match(new RegExp('(\\d{1,2})\\s*' + months[i] + '\\s*(\\d{4})')); if (m) return `${m[2]}-${String(i + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
+  let m = t.match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/); if (m) return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  m = t.match(/(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0];
+  const EN = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  m = t.match(/(\d{1,2})-([a-z]{3})-(\d{2,4})/); if (m && EN.includes(m[2])) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${String(EN.indexOf(m[2]) + 1).padStart(2, '0')}-${m[1].padStart(2, '0')}`; }
+  return '';
+}
+function parseReport(lines) {
+  const R = { name: '', date: '', referrer: '', examType: '', findings: '', impression: '', radiologist: '' };
+  let mode = '', F = [], I = [], sigDate = '';
+  const L = lines.flatMap(x => x.split('\n')).map(x => x.trim());
+  for (let i = 0; i < L.length; i++) {
+    const s = L[i]; if (!s) continue;
+    let m;
+    if (!R.name && (m = s.match(/^(?:الاسم|اسم المريض|name)\s*[:：]\s*(.+)$/i))) { R.name = m[1].trim(); continue; }
+    if (!R.date && !mode && parseArDate(s) && /[٠-٩\d]/.test(s) && s.length < 50) { R.date = parseArDate(s); continue; }
+    if (!R.referrer && (m = s.match(/^dear\s+(.*)$/i))) { R.referrer = m[1].replace(/^(prof\.?\s*)?(dr\.?\s*)?\.?\s*/i, '').replace(/^\.\s*/, '').trim(); R.referrer = R.referrer ? 'د. ' + R.referrer : ''; continue; }
+    if (/^findings\s*:?/i.test(s)) { mode = 'F'; const rest = s.replace(/^findings\s*:?\s*/i, ''); if (rest) F.push(rest); continue; }
+    if (/^(impression|conclusion)\s*:?/i.test(s)) { mode = 'I'; const rest = s.replace(/^(impression|conclusion)\s*:?\s*/i, ''); if (rest) I.push(rest); continue; }
+    if (/^best regards|^regards|^radiologist$/i.test(s)) { mode = 'S'; continue; }
+    if (mode === 'S') { if (!R.radiologist && /[أا]\.?\s*د|د\./.test(s)) R.radiologist = s; const d = parseArDate(s); if (d) sigDate = d; continue; }
+    if (!mode && !R.examType && /\bstudy\s*$/i.test(s)) { R.examType = s.replace(/\s*study\s*$/i, '').trim(); continue; }
+    if (mode === 'F') F.push(s); else if (mode === 'I') I.push(s);
+  }
+  if (!F.length && !I.length) F = L.filter(Boolean);
+  R.findings = F.join('\n'); R.impression = I.join('\n'); if (!R.date) R.date = sigDate;
+  return R;
+}
+
+return{unzipEntry,docxLines,parseReport}})();
+let impQ=[],impR=null;
+$('impBtn').onclick=()=>{$('impFile').value='';$('impFile').click()};
+$('impFile').onchange=()=>{impQ=[...$('impFile').files];impNext()};
+async function impNext(){const f=impQ.shift();if(!f){$('impDlg').classList.remove('on');return}
+  try{impR=RI.parseReport(RI.docxLines(await RI.unzipEntry(await f.arrayBuffer(),'word/document.xml')))}catch(e){toast('تعذّرت قراءة '+f.name+': '+e.message);return impNext()}
+  impR.file=f.name;const nm=impR.name||f.name.replace(/\.docx$/i,'').replace(/[_\-]+/g,' ');impR.name=nm;
+  let c=findPatients(nm);if(!c.length){const w=norm(nm).split(' ').filter(x=>x.length>2);c=Object.values(S.patients).filter(inClinic).filter(p=>w.length&&w.filter(x=>norm(p.name).includes(x)).length>=Math.min(2,w.length))}
+  c=c.slice(0,15);const pre=c.length===1?c[0].id:(selPid&&c.some(p=>p.id===selPid)?selPid:(c[0]?.id||''));
+  $('impInfo').innerHTML=`الملف: <b dir="ltr">${esc(f.name)}</b> — الاسم في التقرير: <b>${esc(nm)}</b>${impR.date?' — التاريخ: '+fmtDate(impR.date):''}${impQ.length?` <span class="badge b-cl">باقي ${impQ.length}</span>`:''}${c.length>1?'<br><b style="color:#b3261e">يوجد أكثر من مريض بهذا الاسم، تأكد من الاختيار.</b>':''}${!c.length?'<br><b style="color:#b3261e">ما لكيت مريض بهذا الاسم، اختار من القائمة أو سجّله كمريض جديد.</b>':''}`;
+  const all=Object.values(S.patients).filter(inClinic).filter(p=>!c.includes(p)).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+  $('impPat').innerHTML=(c.length?'<optgroup label="مطابق للاسم">'+c.map(p=>`<option value="${esc(p.id)}" ${p.id===pre?'selected':''}>${esc(p.name)}${p.phone?' — '+esc(p.phone):''}${p.age?' — '+esc(p.age)+' سنة':''}</option>`).join('')+'</optgroup>':'')
+   +`<option value="__new" ${pre?'':'selected'}>+ مريض جديد</option><optgroup label="كل المرضى">`+all.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('')+'</optgroup>';
+  $('impNew').value=nm;$('impDate').value=impR.date||today();$('impExam').value=impR.examType||'';$('impFind').value=impR.findings||'';$('impImp').value=impR.impression||'';
+  impPat();$('impDlg').classList.add('on')}
+function impPat(){const pid=$('impPat').value;$('impNewWrap').hidden=pid!=='__new';const vs=pid==='__new'?[]:visitsOf(pid);
+  const d=impR?.date;let pick=vs.find(v=>v.date===d&&!v.done)||vs.find(v=>v.date===d)||(!d&&vs.find(v=>!v.done));
+  $('impVis').innerHTML=vs.map(v=>`<option value="${esc(v.id)}" ${pick&&v.id===pick.id?'selected':''}>زيارة ${fmtDate(v.date)} — ${esc(v.exam)}${v.done?' (فيها تقرير، سيُستبدل)':''}</option>`).join('')+`<option value="__ext" ${pick?'':'selected'}>تقرير منفصل (بدون زيارة مسجلة)</option>`;impVis()}
+function impVis(){$('impExtWrap').hidden=$('impVis').value!=='__ext'}
+$('impPat').onchange=impPat;$('impVis').onchange=impVis;
+$('impSave').onclick=async()=>{let pid=$('impPat').value;const find=$('impFind').value.trim(),imp=$('impImp').value.trim();if(!find&&!imp){toast('التقرير فارغ');return}
+  if(pid==='__new'){const n=$('impNew').value.trim();if(!n){toast('اكتب اسم المريض');return}const c=effClinic()||(multi()?clinics()[0]?.id||'':'');
+    if(multi()&&!effClinic()&&!await ask('المريض الجديد سيُسجّل في عيادة «'+clName(c)+'». اختر عيادة من أعلى الشاشة إذا تريد غيرها. متابعة؟'))return;
+    const p={id:uid(),name:n,created:Date.now(),clinic:c};await put('patients',p);pid=p.id}
+  const p=S.patients[pid];const vid=$('impVis').value;
+  if(vid!=='__ext'){const v=Object.assign({},S.visits[vid]);if(v.done&&(v.find||v.imp)&&!await ask('هذه الزيارة فيها تقرير. استبداله بالتقرير الجديد؟'))return;
+    Object.assign(v,{find,imp,done:true,src:impR.file});await put('visits',v)}
+  else await put('visits',{id:uid(),ext:true,clinic:p.clinic||effClinic()||'',pid,name:p.name,date:$('impDate').value||today(),exam:$('impExam').value.trim()||'تقرير',price:0,ref:impR.referrer||'',by:'',note:'',old:false,find,imp,follow:'',done:true,src:impR.file,created:Date.now()});
+  selPid=pid;toast('تم حفظ التقرير في ملف '+p.name);renderArchive();impNext()};
 
 /* ---------- التقرير ---------- */
 let curV=null;
@@ -603,7 +713,7 @@ function downloadReport(v,kind){if(!v)return;const base='تقرير-'+safeName(v
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 function range(){const f=$('mFrom').value,t=$('mTo').value;return[f,t]}
 const inR=(d,[f,t])=>(!f||d>=f)&&(!t||d<=t);
-function periodData(){const R=range();const vis=Object.values(S.visits).filter(v=>inR(v.date,R)&&inClinic(v));const exs=Object.values(S.expenses).filter(x=>inR(x.date,R)&&inClinic(x));
+function periodData(){const R=range();const vis=Object.values(S.visits).filter(v=>inR(v.date,R)&&!v.ext&&inClinic(v));const exs=Object.values(S.expenses).filter(x=>inR(x.date,R)&&inClinic(x));
   const inc=vis.reduce((s,v)=>s+(v.price||0),0),out=exs.reduce((s,x)=>s+(x.amount||0),0);return{R,vis,exs,inc,out}}
 function renderMoney(){const{vis,exs,inc,out}=periodData();
   $('mKpis').innerHTML=`<div class="kpi"><b>${money(inc)}</b><span>الإيراد (دينار)</span></div><div class="kpi"><b>${money(out)}</b><span>المصاريف</span></div><div class="kpi" style="background:${inc-out>=0?'#d3f1e2':'#f3dede'};color:#10222a"><b>${money(inc-out)}</b><span style="color:#33464d">الصافي</span></div><div class="kpi"><b>${vis.length}</b><span>فحص · ${new Set(vis.map(v=>v.pid)).size} مريض</span></div><div class="kpi"><b>${vis.filter(v=>v.done).length}</b><span>تقرير مكتوب</span></div><div class="kpi"><b>${vis.filter(v=>v.old).length}</b><span>مراجع سابق</span></div><div class="kpi" style="background:#fde2e0;color:#7a1a14"><b>${vis.filter(isFree).length}</b><span style="color:#7a1a14">مريض مجاني</span></div>`;
@@ -704,10 +814,12 @@ let localCopy=null;
 $('bPush').onclick=async()=>{if(!localCopy)return;if(await ask('رفع '+Object.keys(localCopy.visits).length+' فحص من هذا الجهاز إلى البيانات المشتركة؟')){await mergeIn(localCopy);$('bPush').hidden=true;toast('تم الرفع')}};
 
 /* ---------- الإصدارات ---------- */
-const VERSION='2.1 — تطبيق';
+const VERSION='2.2 — تطبيق';
 const CHANGES=[
+ ['2.2','إضافة تقارير Word الجاهزة إلى ملف المريض'],
  ['2.1','فصل العيادتين في التطبيق: كل سكرتيرة ترى عيادتها فقط، أو كلتيهما'],
  ['2.0','تطبيق يُثبَّت على الأجهزة، دخول بالإيميل لكل سكرتيرة، عمل بدون إنترنت مع مزامنة تلقائية'],
+ ['1.10','إضافة تقارير Word الجاهزة إلى ملف المريض من الأرشيف (يقرأ الاسم والتاريخ والنتائج)'],
  ['1.9','فصل العيادتين (الطارمية والغزالية): قائمة وأرشيف وحسابات وأسعار لكل عيادة'],
  ['1.8','شريط يوضّح هل البرنامج متصل بالحساب، وتنبيه أحمر إذا لم يكن مسجّل الدخول'],
  ['1.7','التثبيت على الحاسبة، وطريقة إضافته للآيفون والأندرويد'],
