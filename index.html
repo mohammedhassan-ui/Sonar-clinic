@@ -30,6 +30,8 @@ h1{font-size:30px;line-height:1.1;margin:0;font-weight:700}
 .sub{opacity:.85;font-size:14px}
 .role{display:flex;background:rgba(255,255,255,.12);border-radius:12px;padding:4px;gap:4px}
 .role button{background:none;border:0;color:#fff;font:inherit;font-weight:600;padding:8px 16px;border-radius:9px;min-height:44px;cursor:pointer}
+.clinicSel{width:auto;min-height:44px;background:rgba(255,255,255,.12);color:#fff;border:0;border-radius:12px;font-weight:700;padding:8px 12px}.clinicSel option{color:#10222a}.clinicSel[hidden]{display:none}
+.b-cl{background:#e8eaf6;color:#283593}
 .gear{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:0;color:#fff;font:inherit;font-weight:600;padding:8px 14px;border-radius:12px;min-height:44px;cursor:pointer}
 .role button.on{background:#fff;color:var(--pri)}
 nav{display:flex;gap:4px;margin-top:12px;overflow-x:auto}
@@ -102,6 +104,7 @@ header{padding-top:max(14px,env(safe-area-inset-top))!important}
 <header><div class="hwrap">
   <div class="top">
     <div><h1>برنامج السونار</h1><div class="sub" id="clinicLine">عيادة السونار</div></div>
+    <select id="clinicSel" class="clinicSel" aria-label="العيادة" hidden></select>
     <div class="role" role="group" aria-label="القسم">
       <button id="roleSec" class="on">السكرتيرة</button>
       <button id="roleDoc">الطبيب</button>
@@ -131,6 +134,7 @@ header{padding-top:max(14px,env(safe-area-inset-top))!important}
         <div><label for="fAge">العمر</label><input id="fAge" inputmode="numeric"></div>
         <div><label for="fSex">الجنس</label><select id="fSex"><option value="">—</option><option>ذكر</option><option>أنثى</option></select></div>
       </div>
+      <div id="fClWrap" hidden><label for="fClinic">العيادة</label><select id="fClinic"></select></div>
       <label for="fExam">نوع الفحص</label>
       <select id="fExam"></select>
       <div class="row">
@@ -189,6 +193,7 @@ header{padding-top:max(14px,env(safe-area-inset-top))!important}
   </div>
   <div class="row"><div><label for="mFrom">من</label><input type="date" id="mFrom"></div><div><label for="mTo">إلى</label><input type="date" id="mTo"></div></div>
   <div class="kpis" id="mKpis" style="margin-top:12px"></div>
+  <div id="mClWrap" hidden><h3>حسب العيادة</h3><div id="mCl"></div></div>
   <div id="mByWrap"><h3>حسب السكرتيرة</h3><div id="mBy"></div></div>
   <h3>حسب نوع الفحص</h3>
   <div id="mBars"></div>
@@ -203,6 +208,7 @@ header{padding-top:max(14px,env(safe-area-inset-top))!important}
       <div><label for="xDate">التاريخ</label><input type="date" id="xDate"></div>
       <div><label for="xAmt">المبلغ (دينار)</label><input id="xAmt" inputmode="numeric" required></div>
     </div>
+    <div id="xClWrap" hidden><label for="xClinic">العيادة</label><select id="xClinic"></select></div>
     <label for="xItem">البند</label>
     <input id="xItem" list="xItems" placeholder="إيجار، رواتب، جل، ورق طباعة، كهرباء…" required>
     <datalist id="xItems"><option>إيجار</option><option>راتب السكرتيرة</option><option>جل السونار</option><option>ورق وأحبار</option><option>كهرباء ومولدة</option><option>إنترنت</option><option>صيانة الجهاز</option><option>نظافة</option></datalist>
@@ -218,8 +224,14 @@ header{padding-top:max(14px,env(safe-area-inset-top))!important}
 <section id="settings">
 <div class="grid two">
   <div class="card">
-    <h2>الفحوصات والأسعار</h2>
-    <p class="mut">هذه هي الاختيارات التي تظهر للسكرتيرة مع أسعارها. عدّل الاسم أو السعر، أو أضف اختياراً جديداً.</p>
+    <h2>العيادات</h2>
+    <p class="mut">لكل عيادة قائمتها وأرشيفها وحساباتها. اختر العيادة من أعلى الشاشة، أو «كل العيادات».</p>
+    <div id="clList"></div>
+    <div class="bar"><input id="clNew" placeholder="اسم عيادة جديدة" style="flex:1"><button class="btn lite" id="clAdd">إضافة</button></div>
+    <div id="clOld" style="margin-top:10px"></div>
+    <h2 style="margin-top:22px">الفحوصات والأسعار</h2>
+    <p class="mut">هذه هي الاختيارات التي تظهر للسكرتيرة مع أسعارها. عدّل الاسم أو السعر، أو أضف اختياراً جديداً. إذا اختلف السعر بين العيادتين اكتب سعر كل عيادة في خانتها.</p>
+    <div id="exHead" class="exrow mut" style="font-size:13px"></div>
     <div id="exList"></div>
     <button class="btn lite" id="exAdd">+ إضافة سعر</button>
     <h2 style="margin-top:22px">قوالب التقارير</h2>
@@ -243,7 +255,7 @@ header{padding-top:max(14px,env(safe-area-inset-top))!important}
     <h2 style="margin-top:22px">حسابات الدخول</h2>
     <p class="mut">كل سكرتيرة تدخل بإيميلها وكلمة مرور تضعها أنت هنا. السكرتيرة لا ترى قسم الطبيب ولا الحسابات.</p>
     <div id="staffList"></div>
-    <div class="row"><input id="stName" placeholder="الاسم"><input id="stEmail" type="email" placeholder="الإيميل" dir="ltr"><input id="stPass" placeholder="كلمة مرور (6 أحرف على الأقل)" dir="ltr"></div>
+    <div class="row"><input id="stName" placeholder="الاسم"><input id="stEmail" type="email" placeholder="الإيميل" dir="ltr"><input id="stPass" placeholder="كلمة مرور (6 أحرف على الأقل)" dir="ltr"><select id="stClinic" aria-label="عيادة السكرتيرة"></select></div>
     <button class="btn lite" id="stAdd" style="margin-top:8px">+ إضافة سكرتيرة</button>
     <h2 style="margin-top:22px">بيانات العيادة</h2>
     <label for="sClinic">اسم العيادة</label><input id="sClinic">
@@ -343,6 +355,7 @@ const pad=n=>String(n).padStart(2,'0');
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const money=n=>(Number(n)||0).toLocaleString('en-US');
 const priceTxt=n=>(Number(n)||0)?money(n):'مجاني';
+const clB=v=>multi()&&!effClinic()&&v.clinic?' <span class="badge b-cl">'+esc(clName(v.clinic))+'</span>':'';
 const isFree=v=>!(Number(v.price)||0);const freeB=v=>isFree(v)?' <span class="badge b-free">مجاني</span>':'';
 const num=s=>Number(String(s??'').replace(/[^\d.]/g,'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)))||0;
 const toEn=s=>String(s??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d));
@@ -366,11 +379,14 @@ const DEFAULT_TPL=[
  {id:'sft',name:'سونار الأنسجة الرخوة',price:20000,find:'Site: __\n',imp:''},
  {id:'dop',name:'دوبلر',price:40000,find:'Vessels examined: __\nNormal flow pattern, no thrombosis.',imp:'Normal Doppler study.'},
 ];
-const DEFAULT_EXAMS=[{id:'p25',name:'سونار عادي',price:25000},{id:'p35',name:'دوبلر',price:35000},{id:'p50',name:'دوبلر قدم',price:50000},{id:'p100',name:'دوبلر جهتين',price:100000},{id:'p75',name:'متعدد',price:75000},{id:'p125',name:'متعدد (125)',price:125000},{id:'p0',name:'مجاني',price:0}];
-const DEFAULT_SET={clinic:'عيادة السونار',doctor:'أ.د. محمد بدر حسن',title:'اختصاص الأشعة والسونار',addr:'',pin:'',pwh:'7d3d24c7a61ada7e',exams:DEFAULT_EXAMS,tpls:DEFAULT_TPL,pv:2};
+const DEFAULT_EXAMS=[{id:'p25',name:'سونار عادي',price:25000,cl:'ghazaliya'},{id:'p35',name:'دوبلر',price:35000,cl:'ghazaliya'},{id:'p50',name:'دوبلر قدم',price:50000,cl:'ghazaliya'},{id:'p100',name:'دوبلر جهتين',price:100000,cl:'ghazaliya'},{id:'p75',name:'متعدد',price:75000,cl:'ghazaliya'},{id:'p125',name:'متعدد (125)',price:125000,cl:'ghazaliya'},{id:'p0',name:'مجاني',price:0}];
+const TARMIYA_EXAMS=[{id:'t25',name:'سونار عام',price:25000,cl:'tarmiya'},{id:'t35',name:'دوبلر',price:35000,cl:'tarmiya'},{id:'t35b',name:'فحصين عام',price:35000,cl:'tarmiya'},{id:'t50',name:'دوبلر ساق',price:50000,cl:'tarmiya'},{id:'t100',name:'دوبلر قدمين',price:100000,cl:'tarmiya'}];
+const DEFAULT_SET={clinic:'عيادة السونار',doctor:'أ.د. محمد بدر حسن',title:'اختصاص الأشعة والسونار',addr:'',pin:'',clinics:[{id:'tarmiya',name:'الطارمية'},{id:'ghazaliya',name:'الغزالية'}],pwh:'7d3d24c7a61ada7e',exams:[...DEFAULT_EXAMS.slice(0,6),...TARMIYA_EXAMS,DEFAULT_EXAMS[6]],tpls:DEFAULT_TPL,pv:3};
 // تحويل الإعدادات القديمة: الأسعار الجديدة، والقوالب تنفصل عن الأسعار
-function migrate(st){if((st.pv||0)>=2)return st;const old=(st.exams||[]).filter(e=>e.find||e.imp).map(e=>({id:e.id,name:e.name,find:e.find||'',imp:e.imp||''}));
-  return Object.assign({},st,{exams:DEFAULT_EXAMS,tpls:old.length?old:DEFAULT_TPL,pv:2})}
+function migrate(st){if((st.pv||0)>=3)return st;if((st.pv||0)>=2){const ex=st.exams||DEFAULT_EXAMS;const has=ex.some(e=>e.cl);
+  const l=has?ex:ex.map(e=>e.price?Object.assign({},e,{cl:'ghazaliya'}):e);const fr=l.findIndex(e=>!e.price&&!e.cl);const add=has?[]:TARMIYA_EXAMS;
+  return Object.assign({},st,{exams:fr<0?[...l,...add]:[...l.slice(0,fr),...add,...l.slice(fr)],clinics:st.clinics||DEFAULT_SET.clinics,pv:3})}const old=(st.exams||[]).filter(e=>e.find||e.imp).map(e=>({id:e.id,name:e.name,find:e.find||'',imp:e.imp||''}));
+  return migrate(Object.assign({},st,{exams:DEFAULT_EXAMS,tpls:old.length?old:DEFAULT_TPL,pv:2}))}
 let S={patients:{},visits:{},expenses:{},settings:JSON.parse(JSON.stringify(DEFAULT_SET))};
 let db=null,online=false,downloads=null,fs=null,me=null,myRole='sec',myName='',unsubs=[];
 
@@ -425,19 +441,38 @@ $('roleDoc').onclick=async()=>{if(myRole!=='doc'){toast('قسم الطبيب ل�
 
 /* ---------- مساعدات المرضى ---------- */
 const exams=()=>S.settings.exams||[];
-const examBy=n=>exams().find(e=>e.name===n);
+const examBy=(n,c)=>exams().find(e=>e.name===n&&(!c||!e.cl||e.cl===c))||exams().find(e=>e.name===n);
+const examsFor=c=>exams().filter(e=>!c||!e.cl||e.cl===c);
+/* ---------- العيادات ---------- */
+const clinics=()=>S.settings.clinics||[];
+const multi=()=>clinics().length>1;
+const clName=id=>(clinics().find(c=>c.id===id)||{}).name||'';
+let lockedClinic=null; // عيادة السكرتيرة في نسخة التطبيق
+let curClinic=lockedClinic??(LS.get(KEY+'_clinic')||'');
+const effClinic=()=>multi()?(lockedClinic??curClinic):'';
+const inClinic=x=>{const c=effClinic();return !c||!x.clinic||x.clinic===c};
+const examPrice=(e,c)=>{if(!e)return 0;const o=e.prices&&c&&e.prices[c];return (o!==undefined&&o!==null&&o!=='')?Number(o):e.price};
+const regClinic=()=>effClinic()||(multi()?$('fClinic').value:'')||'';
+const clOpts=sel=>clinics().map(c=>`<option value="${esc(c.id)}" ${c.id===sel?'selected':''}>${esc(c.name)}</option>`).join('');
+function renderClinicUI(){const m=multi();const sel=$('clinicSel');
+  sel.hidden=!m||lockedClinic!=null;if(m){sel.innerHTML='<option value="">كل العيادات</option>'+clOpts(curClinic)}
+  const c=effClinic();$('fClWrap').hidden=!m||!!c;$('xClWrap').hidden=!m||!!c;
+  if(m&&!c){const fv=$('fClinic').value,xv=$('xClinic').value;$('fClinic').innerHTML=clOpts(fv);$('xClinic').innerHTML=clOpts(xv)}}
+$('clinicSel').onchange=()=>{curClinic=$('clinicSel').value;LS.set(KEY+'_clinic',curClinic);selPid=null;renderAll();fillExam();setPrice()};
 const tpls=()=>S.settings.tpls||[];const tplBy=n=>tpls().find(t=>t.name===n);
-const visitsOf=pid=>Object.values(S.visits).filter(v=>v.pid===pid).sort((a,b)=>(b.date+b.created).localeCompare(a.date+a.created));
+const visitsOf=pid=>Object.values(S.visits).filter(v=>v.pid===pid&&inClinic(v)).sort((a,b)=>(b.date+b.created).localeCompare(a.date+a.created));
 function findPatients(q){const n=norm(q),d=toEn(q).replace(/\D/g,'');if(!n)return[];
-  return Object.values(S.patients).filter(p=>norm(p.name).includes(n)||(d.length>=4&&toEn(p.phone).replace(/\D/g,'').includes(d)));}
-function examOptions(sel){const l=exams().map(e=>`<option ${e.name===sel?'selected':''}>${esc(e.name)}</option>`);
-  if(sel&&!examBy(sel))l.push(`<option selected>${esc(sel)}</option>`);return l.join('')+'<option value="__other">أخرى (اكتب الاسم)…</option>'}
+  return Object.values(S.patients).filter(inClinic).filter(p=>norm(p.name).includes(n)||(d.length>=4&&toEn(p.phone).replace(/\D/g,'').includes(d)));}
+function examOptions(sel,c){const l=examsFor(c).map(e=>`<option ${e.name===sel?'selected':''}>${esc(e.name)}</option>`);
+  if(sel&&!examsFor(c).some(e=>e.name===sel))l.push(`<option selected>${esc(sel)}</option>`);return l.join('')+'<option value="__other">أخرى (اكتب الاسم)…</option>'}
 
 /* ---------- السكرتيرة: التسجيل ---------- */
 let chosenPid=null;
-function resetForm(){const by=$('fBy').value;$('regForm').reset();$('fBy').value=by;$('fDate').value=today();chosenPid=null;$('flag').style.display='none';$('sugg').style.display='none';$('fExam').innerHTML=examOptions(exams()[0]?.name);setPrice()}
-function setPrice(){const e=examBy($('fExam').value);if(e)$('fPrice').value=money(e.price)}
-$('fExam').onchange=async()=>{if($('fExam').value==='__other'){const n=await askText('اسم الفحص');if(n){$('fExam').innerHTML=examOptions(n);$('fPrice').value='';$('fPrice').focus()}else $('fExam').innerHTML=examOptions(exams()[0]?.name)}setPrice()};
+function resetForm(){const by=$('fBy').value;$('regForm').reset();$('fBy').value=by;$('fDate').value=today();chosenPid=null;$('flag').style.display='none';$('sugg').style.display='none';$('fExam').innerHTML=examOptions(examsFor(regClinic())[0]?.name,regClinic());setPrice()}
+function setPrice(){const e=examBy($('fExam').value,regClinic());if(e)$('fPrice').value=money(e.price)}
+const fillExam=()=>{const c=regClinic(),cur=$('fExam').value;$('fExam').innerHTML=examOptions(examsFor(c).some(e=>e.name===cur)?cur:examsFor(c)[0]?.name,c)};
+$('fClinic').onchange=()=>{fillExam();setPrice()};
+$('fExam').onchange=async()=>{if($('fExam').value==='__other'){const n=await askText('اسم الفحص');if(n){$('fExam').innerHTML=examOptions(n,regClinic());$('fPrice').value='';$('fPrice').focus()}else fillExam()}setPrice()};
 function askText(t){return new Promise(res=>{$('askText').textContent=t;$('askIn').hidden=false;$('askIn').type='text';$('askIn').value='';$('askOk').textContent='موافق';$('askDlg').classList.add('on');setTimeout(()=>$('askIn').focus(),50);
   const done=v=>{$('askDlg').classList.remove('on');$('askIn').type='password';$('askOk').onclick=$('askNo').onclick=null;res(v)};$('askOk').onclick=()=>done($('askIn').value.trim());$('askNo').onclick=()=>done(null)})}
 function showFlag(p){const vs=visitsOf(p.id);const f=$('flag');
@@ -448,26 +483,27 @@ $('fName').oninput=()=>{chosenPid=null;$('flag').style.display='none';const q=$(
   s.innerHTML=r.map(p=>{const vs=visitsOf(p.id);return`<button type="button" data-p="${esc(p.id)}"><b>${esc(p.name)}</b> <span class="mut">${esc(p.phone||'')} ${p.age?'· '+esc(p.age)+' سنة':''} · ${vs.length} فحص${vs[0]?' · آخر زيارة '+fmtDate(vs[0].date):''}</span></button>`}).join('');s.style.display='block'};
 $('sugg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=S.patients[b.dataset.p];if(!p)return;chosenPid=p.id;
   $('fName').value=p.name;$('fPhone').value=p.phone||'';$('fAge').value=p.age||'';$('fSex').value=p.sex||'';$('sugg').style.display='none';showFlag(p)};
-$('fName').onblur=()=>setTimeout(()=>{$('sugg').style.display='none';if(!chosenPid){const n=norm($('fName').value);const m=Object.values(S.patients).filter(p=>norm(p.name)===n);if(m.length===1)showFlag(m[0])}},200);
+$('fName').onblur=()=>setTimeout(()=>{$('sugg').style.display='none';if(!chosenPid){const n=norm($('fName').value);const m=Object.values(S.patients).filter(inClinic).filter(p=>norm(p.name)===n);if(m.length===1)showFlag(m[0])}},200);
 $('regForm').onsubmit=async e=>{e.preventDefault();
   const name=$('fName').value.trim().replace(/\s+/g,' ');if(!name){toast('اكتب اسم المريض');return}
   let p=chosenPid&&S.patients[chosenPid];
   if(!p){const n=norm(name),ph=toEn($('fPhone').value).replace(/\D/g,'');
-    const m=Object.values(S.patients).filter(x=>norm(x.name)===n&&(!ph||!x.phone||toEn(x.phone).replace(/\D/g,'')===ph));
+    const m=Object.values(S.patients).filter(inClinic).filter(x=>norm(x.name)===n&&(!ph||!x.phone||toEn(x.phone).replace(/\D/g,'')===ph));
     if(m.length===1)p=m[0];}
   const isOld=!!p&&visitsOf(p.id).length>0;
-  if(!p)p={id:uid(),name,created:Date.now()};
+  if(multi()&&!regClinic()){toast('اختر العيادة');return}
+  if(!p)p={id:uid(),name,created:Date.now(),clinic:regClinic()};
   p=Object.assign({},p,{name,phone:$('fPhone').value.trim()||p.phone||'',age:$('fAge').value.trim()||p.age||'',sex:$('fSex').value||p.sex||''});
   await put('patients',p);
-  const v={id:uid(),pid:p.id,name:p.name,date:$('fDate').value||today(),exam:$('fExam').value,price:num($('fPrice').value),ref:$('fRef').value.trim(),by:$('fBy').value||'',note:$('fNote').value.trim(),old:isOld,find:'',imp:'',follow:'',done:false,created:Date.now()};
+  const v={id:uid(),clinic:regClinic(),pid:p.id,name:p.name,date:$('fDate').value||today(),exam:$('fExam').value,price:num($('fPrice').value),ref:$('fRef').value.trim(),by:$('fBy').value||'',note:$('fNote').value.trim(),old:isOld,find:'',imp:'',follow:'',done:false,created:Date.now()};
   await put('visits',v);
   toast((isOld?'مراجع سابق':'مريض جديد')+' — تم الحفظ');resetForm();$('fName').focus();
 };
 
-function dayRows(d){return Object.values(S.visits).filter(v=>v.date===d).sort((a,b)=>a.created-b.created)}
+function dayRows(d){return Object.values(S.visits).filter(v=>v.date===d&&inClinic(v)).sort((a,b)=>a.created-b.created)}
 function renderDay(){const d=$('dayPick').value||today();const r=dayRows(d);const tot=r.reduce((s,v)=>s+(v.price||0),0);
   $('dayKpis').innerHTML=`<div class="kpi"><b>${r.length}</b><span>مريض</span></div><div class="kpi"><b>${r.filter(isFree).length}</b><span>مجاني</span></div><div class="kpi"><b>${r.filter(v=>v.done).length}</b><span>تقرير جاهز</span></div>`;
-  $('dayTable').innerHTML=r.length?`<thead><tr><th>ت</th><th>الاسم</th><th>الفحص</th><th>السعر</th><th>الحالة</th><th>سجّلته</th><th>التقرير</th><th></th></tr></thead><tbody>`+r.map((v,i)=>`<tr class="${isFree(v)?'free':v.old?'ret':'newp'}"><td>${i+1}</td><td><b>${esc(v.name)}</b>${freeB(v)}</td><td>${esc(v.exam)}</td><td>${priceTxt(v.price)}</td><td><span class="badge ${v.old?'b-old':'b-new'}">${v.old?'مراجع':'جديد'}</span></td><td>${esc(v.by||'')}</td><td>${v.done?`<button class="btn lite sm" data-v="${esc(v.id)}" data-a="dl">تنزيل التقرير</button>`:'<span class="badge b-norep">بانتظار الطبيب</span>'}</td><td><span class="bar"><button class="btn lite sm" data-v="${esc(v.id)}" data-a="ed">تعديل</button><button class="btn lite sm" data-v="${esc(v.id)}" data-a="rm">حذف</button></span></td></tr>`).join('')+'</tbody>':'<tr><td class="empty">لا يوجد مرضى في هذا اليوم</td></tr>';
+  $('dayTable').innerHTML=r.length?`<thead><tr><th>ت</th><th>الاسم</th><th>الفحص</th><th>السعر</th><th>الحالة</th><th>سجّلته</th><th>التقرير</th><th></th></tr></thead><tbody>`+r.map((v,i)=>`<tr class="${isFree(v)?'free':v.old?'ret':'newp'}"><td>${i+1}</td><td><b>${esc(v.name)}</b>${freeB(v)}${clB(v)}</td><td>${esc(v.exam)}</td><td>${priceTxt(v.price)}</td><td><span class="badge ${v.old?'b-old':'b-new'}">${v.old?'مراجع':'جديد'}</span></td><td>${esc(v.by||'')}</td><td>${v.done?`<button class="btn lite sm" data-v="${esc(v.id)}" data-a="dl">تنزيل التقرير</button>`:'<span class="badge b-norep">بانتظار الطبيب</span>'}</td><td><span class="bar"><button class="btn lite sm" data-v="${esc(v.id)}" data-a="ed">تعديل</button><button class="btn lite sm" data-v="${esc(v.id)}" data-a="rm">حذف</button></span></td></tr>`).join('')+'</tbody>':'<tr><td class="empty">لا يوجد مرضى في هذا اليوم</td></tr>';
 }
 $('dayPick').onchange=renderDay;
 $('dayTable').onclick=async e=>{const b=e.target.closest('[data-a]');if(!b)return;const v=S.visits[b.dataset.v];if(!v)return;
@@ -478,8 +514,8 @@ async function removeVisit(v){if(!await ask('حذف تسجيل '+v.name+' ('+v.e
   await del('visits',v.id);if(!visitsOf(v.pid).length&&S.patients[v.pid])await del('patients',v.pid);toast('تم الحذف');return true}
 let edV=null;
 function openEdit(v){edV=v.id;const p=S.patients[v.pid]||{};$('eName').value=v.name;$('ePhone').value=p.phone||'';$('eAge').value=p.age||'';$('eDate').value=v.date;
-  $('eExam').innerHTML=examOptions(v.exam).replace('<option value="__other">أخرى (اكتب الاسم)…</option>','');$('ePrice').value=money(v.price);$('eRef').value=v.ref||'';$('eNote').value=v.note||'';$('edDlg').classList.add('on')}
-$('eExam').onchange=()=>{const x=examBy($('eExam').value);if(x)$('ePrice').value=money(x.price)};
+  $('eExam').innerHTML=examOptions(v.exam,v.clinic).replace('<option value="__other">أخرى (اكتب الاسم)…</option>','');$('ePrice').value=money(v.price);$('eRef').value=v.ref||'';$('eNote').value=v.note||'';$('edDlg').classList.add('on')}
+$('eExam').onchange=()=>{const x=examBy($('eExam').value,(S.visits[edV]||{}).clinic);if(x)$('ePrice').value=money(x.price)};
 $('eSave').onclick=async()=>{const v=S.visits[edV];if(!v)return;const name=$('eName').value.trim().replace(/\s+/g,' ')||v.name;
   const p=Object.assign({},S.patients[v.pid]||{id:v.pid,created:Date.now()},{name,phone:$('ePhone').value.trim(),age:$('eAge').value.trim()});await put('patients',p);
   await put('visits',Object.assign({},v,{name,date:$('eDate').value||v.date,exam:$('eExam').value,price:num($('ePrice').value),ref:$('eRef').value.trim(),note:$('eNote').value.trim()}));
@@ -489,14 +525,14 @@ $('eSave').onclick=async()=>{const v=S.visits[edV];if(!v)return;const name=$('eN
 /* ---------- الطبيب: القائمة ---------- */
 function renderQueue(){const d=$('qDay').value||today(),f=$('qFilter').value;let r=dayRows(d);if(f==='todo')r=r.filter(v=>!v.done);
   $('qTable').innerHTML=r.length?`<thead><tr><th>ت</th><th>الاسم</th><th>العمر</th><th>الفحص</th><th>ملاحظة</th><th>سابقاً</th><th></th></tr></thead><tbody>`+r.map((v,i)=>{const p=S.patients[v.pid]||{};const n=visitsOf(v.pid).filter(x=>x.id!==v.id).length;
-   return`<tr class="${isFree(v)?'free':n?'ret':'newp'}"><td>${i+1}</td><td><b>${esc(v.name)}</b>${freeB(v)}</td><td>${esc(p.age||'')}</td><td>${esc(v.exam)}</td><td>${esc(v.note||'')}</td><td>${n?`<span class="badge b-old">${n} فحص</span>`:'<span class="badge b-new">جديد</span>'}</td><td><button class="btn sm" data-v="${esc(v.id)}">${v.done?'عرض التقرير':'كتابة التقرير'}</button></td></tr>`}).join('')+'</tbody>':`<tr><td class="empty">${f==='todo'?'لا يوجد مرضى بانتظار التقرير':'لا يوجد مرضى في هذا اليوم'}</td></tr>`;
+   return`<tr class="${isFree(v)?'free':n?'ret':'newp'}"><td>${i+1}</td><td><b>${esc(v.name)}</b>${freeB(v)}${clB(v)}</td><td>${esc(p.age||'')}</td><td>${esc(v.exam)}</td><td>${esc(v.note||'')}</td><td>${n?`<span class="badge b-old">${n} فحص</span>`:'<span class="badge b-new">جديد</span>'}</td><td><button class="btn sm" data-v="${esc(v.id)}">${v.done?'عرض التقرير':'كتابة التقرير'}</button></td></tr>`}).join('')+'</tbody>':`<tr><td class="empty">${f==='todo'?'لا يوجد مرضى بانتظار التقرير':'لا يوجد مرضى في هذا اليوم'}</td></tr>`;
 }
 $('qDay').onchange=$('qFilter').onchange=renderQueue;
 $('qTable').onclick=e=>{const b=e.target.closest('[data-v]');if(b)openReport(b.dataset.v)};
 
 /* ---------- الأرشيف ---------- */
 let selPid=null;
-function renderArchive(){const q=$('aSearch').value;let l=q.trim()?findPatients(q):Object.values(S.patients);
+function renderArchive(){const q=$('aSearch').value;let l=q.trim()?findPatients(q):Object.values(S.patients).filter(inClinic);
   l.sort((a,b)=>{const x=visitsOf(a.id)[0],y=visitsOf(b.id)[0];return((y?.date||'')+(y?.created||'')).localeCompare((x?.date||'')+(x?.created||''))});
   $('aCount').textContent=l.length+' مريض';
   $('aList').innerHTML=l.slice(0,200).map(p=>{const vs=visitsOf(p.id);return`<button data-p="${esc(p.id)}" class="${p.id===selPid?'on':''}"><span><b>${esc(p.name)}</b><br><span class="mut">${esc(p.phone||'')}</span></span><span class="mut">${vs.length} فحص<br>${vs[0]?fmtDate(vs[0].date):''}</span></button>`}).join('')||'<div class="empty">لا توجد نتائج</div>';
@@ -527,7 +563,7 @@ function openReport(id){const v=S.visits[id];if(!v)return;curV=id;const p=S.pati
   $('repInfo').textContent=[fmtDate(v.date),p.age&&p.age+' سنة',p.sex,v.ref&&'المرسل: '+v.ref,v.note&&'ملاحظة: '+v.note].filter(Boolean).join(' · ');
   const prev=visitsOf(v.pid).filter(x=>x.id!==v.id&&x.done);
   $('repPrev').innerHTML=prev.length?`<details class="card" style="background:var(--soft);padding:10px 14px;margin-bottom:8px"><summary><b>الفحوصات السابقة (${prev.length})</b></summary><div class="tl">${prev.map(x=>`<div class="it"><div class="d">${fmtDate(x.date)} — ${esc(x.exam)}</div><p>${esc(x.find)}</p>${x.imp?`<p><b>الخلاصة:</b> ${esc(x.imp)}</p>`:''}</div>`).join('')}</div></details>`:'';
-  $('rExam').innerHTML=examOptions(v.exam).replace('<option value="__other">أخرى (اكتب الاسم)…</option>','');$('rPrice').value=money(v.price);
+  $('rExam').innerHTML=examOptions(v.exam,v.clinic).replace('<option value="__other">أخرى (اكتب الاسم)…</option>','');$('rPrice').value=money(v.price);
   $('rFind').value=v.find||'';$('rImp').value=v.imp||'';$('rFollow').value=v.follow||'';
   $('rTplSel').innerHTML='<option value="">— اختر القالب —</option>'+tpls().map(t=>`<option ${t.name===v.part?'selected':''}>${esc(t.name)}</option>`).join('');
   $('repDlg').classList.add('on');}
@@ -545,7 +581,7 @@ $('rDel').onclick=async()=>{const v=S.visits[curV];if(v&&await removeVisit(v))$(
 function reportHTML(v,inner){const p=S.patients[v.pid]||{},s=S.settings;
   const body=`<div style="font-family:'Times New Roman',Times,serif;color:#000;max-width:720px;margin:0 auto;padding:24px">
   <table style="width:100%;border-bottom:3px double #0b3b4a;margin-bottom:14px"><tr>
-   <td style="text-align:right;vertical-align:top"><div style="font-size:22px;font-weight:bold;color:#0b3b4a">${esc(s.clinic)}</div><div style="font-size:16px">${esc(s.doctor)}</div><div style="font-size:14px">${esc(s.title)}</div></td>
+   <td style="text-align:right;vertical-align:top"><div style="font-size:22px;font-weight:bold;color:#0b3b4a">${esc(s.clinic)}${v.clinic&&clName(v.clinic)?' — '+esc(clName(v.clinic)):''}</div><div style="font-size:16px">${esc(s.doctor)}</div><div style="font-size:14px">${esc(s.title)}</div></td>
    <td style="text-align:left;vertical-align:top;font-size:14px;direction:ltr">Ultrasound Report<br>Date: ${fmtDate(v.date)}</td></tr></table>
   <table style="width:100%;font-size:15px;margin-bottom:12px" dir="rtl"><tr><td><b>الاسم:</b> ${esc(v.name)}</td><td><b>العمر:</b> ${esc(p.age||'')}</td><td><b>الجنس:</b> ${esc(p.sex||'')}</td></tr>
   <tr><td colspan="2"><b>الفحص:</b> ${esc(v.part||v.exam)}</td><td><b>المرسل:</b> ${esc(v.ref||'')}</td></tr></table>
@@ -567,12 +603,15 @@ function downloadReport(v,kind){if(!v)return;const base='تقرير-'+safeName(v
 const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 function range(){const f=$('mFrom').value,t=$('mTo').value;return[f,t]}
 const inR=(d,[f,t])=>(!f||d>=f)&&(!t||d<=t);
-function periodData(){const R=range();const vis=Object.values(S.visits).filter(v=>inR(v.date,R));const exs=Object.values(S.expenses).filter(x=>inR(x.date,R));
+function periodData(){const R=range();const vis=Object.values(S.visits).filter(v=>inR(v.date,R)&&inClinic(v));const exs=Object.values(S.expenses).filter(x=>inR(x.date,R)&&inClinic(x));
   const inc=vis.reduce((s,v)=>s+(v.price||0),0),out=exs.reduce((s,x)=>s+(x.amount||0),0);return{R,vis,exs,inc,out}}
 function renderMoney(){const{vis,exs,inc,out}=periodData();
   $('mKpis').innerHTML=`<div class="kpi"><b>${money(inc)}</b><span>الإيراد (دينار)</span></div><div class="kpi"><b>${money(out)}</b><span>المصاريف</span></div><div class="kpi" style="background:${inc-out>=0?'#d3f1e2':'#f3dede'};color:#10222a"><b>${money(inc-out)}</b><span style="color:#33464d">الصافي</span></div><div class="kpi"><b>${vis.length}</b><span>فحص · ${new Set(vis.map(v=>v.pid)).size} مريض</span></div><div class="kpi"><b>${vis.filter(v=>v.done).length}</b><span>تقرير مكتوب</span></div><div class="kpi"><b>${vis.filter(v=>v.old).length}</b><span>مراجع سابق</span></div><div class="kpi" style="background:#fde2e0;color:#7a1a14"><b>${vis.filter(isFree).length}</b><span style="color:#7a1a14">مريض مجاني</span></div>`;
   const g={};vis.forEach(v=>{g[v.exam]=g[v.exam]||{n:0,s:0};g[v.exam].n++;g[v.exam].s+=v.price||0});const L=Object.entries(g).sort((a,b)=>b[1].s-a[1].s);const mx=Math.max(1,...L.map(x=>x[1].s));
   $('mBars').innerHTML=L.map(([k,x])=>`<div style="margin:8px 0"><div class="bar" style="justify-content:space-between"><span>${esc(k)} <span class="mut">(${x.n})</span></span><b>${money(x.s)}</b></div><div style="height:12px;background:var(--soft);border-radius:6px"><div style="height:12px;width:${x.s/mx*100}%;background:var(--pri2);border-radius:6px"></div></div></div>`).join('')||'<div class="empty">لا توجد فحوصات في هذه الفترة</div>';
+  const CL={};if(multi()&&!effClinic()){vis.forEach(v=>{const k=clName(v.clinic)||'بلا عيادة';CL[k]=CL[k]||{n:0,i:0,o:0};CL[k].n++;CL[k].i+=v.price||0});exs.forEach(x=>{const k=clName(x.clinic)||'بلا عيادة';CL[k]=CL[k]||{n:0,i:0,o:0};CL[k].o+=x.amount||0})}
+  $('mClWrap').hidden=!Object.keys(CL).length;
+  $('mCl').innerHTML=Object.entries(CL).map(([k,x])=>`<div class="bar" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span><b>${esc(k)}</b> <span class="mut">(${x.n} فحص)</span></span><span>إيراد ${money(x.i)} · مصروف ${money(x.o)} · <b>صافي ${money(x.i-x.o)}</b></span></div>`).join('');
   const G={};vis.forEach(v=>{const k=v.by||'غير محدد';G[k]=G[k]||{n:0,s:0};G[k].n++;G[k].s+=v.price||0});const GL=Object.entries(G).sort((a,b)=>b[1].n-a[1].n);
   $('mByWrap').hidden=!(GL.length>1||(GL[0]&&GL[0][0]!=='غير محدد'));
   $('mBy').innerHTML=GL.map(([k,x])=>`<div class="bar" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${esc(k)}</span><span><b>${x.n}</b> مريض · ${money(x.s)} دينار</span></div>`).join('');
@@ -588,9 +627,9 @@ $('mQuick').onclick=e=>{const r=e.target.dataset.r;if(!r)return;const n=new Date
   $('mFrom').value=f;$('mTo').value=t;renderMoney()};
 $('xDate').value=today();
 $('xForm').onsubmit=async e=>{e.preventDefault();const a=num($('xAmt').value),it=$('xItem').value.trim();if(!a||!it){toast('اكتب البند والمبلغ');return}
-  await put('expenses',{id:uid(),date:$('xDate').value||today(),item:it,amount:a,created:Date.now()});$('xAmt').value='';$('xItem').value='';toast('تمت إضافة المصروف')};
+  await put('expenses',{id:uid(),clinic:effClinic()||(multi()?$('xClinic').value:''),date:$('xDate').value||today(),item:it,amount:a,created:Date.now()});$('xAmt').value='';$('xItem').value='';toast('تمت إضافة المصروف')};
 $('xTable').onclick=async e=>{const b=e.target.closest('[data-x]');if(b&&await ask('حذف هذا المصروف؟'))del('expenses',b.dataset.x)};
-function periodHTML(){const{R,vis,exs,inc,out}=periodData(),s=S.settings;const per=(R[0]===R[1]?'يوم '+fmtDate(R[0]):'من '+fmtDate(R[0])+' إلى '+fmtDate(R[1]));
+function periodHTML(){const{R,vis,exs,inc,out}=periodData(),s=S.settings;const per=(effClinic()?'عيادة '+clName(effClinic())+' · ':(multi()?'كل العيادات · ':''))+(R[0]===R[1]?'يوم '+fmtDate(R[0]):'من '+fmtDate(R[0])+' إلى '+fmtDate(R[1]));
   const td='style="border:1px solid #999;padding:4px 6px"';
   return`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تقرير حسابات</title></head><body style="font-family:Tahoma,Arial;color:#000;background:#fff;max-width:800px;margin:auto;padding:20px">
   <h2 style="margin:0;color:#0b3b4a">${esc(s.clinic)} — تقرير الحسابات</h2><p>${esc(s.doctor)} · ${per}</p>
@@ -605,7 +644,9 @@ let tplIdx=-1;
 let staff={};
 function renderSecs(){$('fBy').innerHTML=`<option selected>${esc(myName)}</option>`;
   const l=Object.entries(staff).sort((a,b)=>(a[1].role>b[1].role?1:-1));
-  $('staffList').innerHTML=l.map(([uid,x])=>`<div class="exrow" style="grid-template-columns:minmax(0,1fr) auto" data-u="${esc(uid)}"><span><b>${esc(x.name||'')}</b> <span class="mut" dir="ltr">${esc(x.email||'')}</span> · ${x.role==='doc'?'الطبيب':'سكرتيرة'}</span>${x.role==='doc'?'':'<button class="btn lite sm">إيقاف</button>'}</div>`).join('')||'<div class="mut">لا توجد حسابات بعد</div>';
+  const co=sel=>'<option value="">كل العيادات</option>'+clOpts(sel||'');
+  $('stClinic').innerHTML=co($('stClinic').value);$('stClinic').hidden=!multi();
+  $('staffList').innerHTML=l.map(([uid,x])=>`<div class="exrow" style="grid-template-columns:minmax(0,1fr) ${multi()&&x.role!=='doc'?'auto ':''}auto" data-u="${esc(uid)}"><span><b>${esc(x.name||'')}</b> <span class="mut" dir="ltr">${esc(x.email||'')}</span> · ${x.role==='doc'?'الطبيب':'سكرتيرة'}</span>${x.role==='doc'?'':(multi()?`<select data-k="cl" style="width:auto" aria-label="العيادة">${co(x.clinic)}</select>`:'')+'<button class="btn lite sm">إيقاف</button>'}</div>`).join('')||'<div class="mut">لا توجد حسابات بعد</div>';
   $('meLine').textContent=me?(myName+' — '+me.email):'';}
 $('stAdd').onclick=async()=>{const n=$('stName').value.trim(),em=$('stEmail').value.trim(),pw=$('stPass').value;
   if(!n||!em||pw.length<6){toast('اكتب الاسم والإيميل وكلمة مرور من 6 أحرف');return}
@@ -613,21 +654,34 @@ $('stAdd').onclick=async()=>{const n=$('stName').value.trim(),em=$('stEmail').va
     try{uid=(await sec.auth().createUserWithEmailAndPassword(em,pw)).user.uid}
     catch(e){if(e.code!=='auth/email-already-in-use')throw e;uid=(await sec.auth().signInWithEmailAndPassword(em,pw)).user.uid}
     await sec.auth().signOut();
-    await fs.doc('staff/'+uid).set({name:n,email:em,role:'sec',created:Date.now()});
+    await fs.doc('staff/'+uid).set({name:n,email:em,role:'sec',clinic:multi()?$('stClinic').value:'',created:Date.now()});
     $('stName').value=$('stEmail').value=$('stPass').value='';toast('تمت إضافة '+n+'. أعطها الإيميل وكلمة المرور ورابط التطبيق');
   }catch(e){toast(e.code==='auth/email-already-in-use'?'الإيميل مستعمل بكلمة مرور أخرى':e.code==='auth/invalid-email'?'الإيميل غير صحيح':'تعذّرت الإضافة: '+(e.code||e.message))}};
+$('staffList').onchange=e=>{const t=e.target;if(t.dataset.k!=='cl')return;const uid=t.closest('[data-u]').dataset.u;fs.doc('staff/'+uid).update({clinic:t.value}).then(()=>toast('تم تغيير عيادة '+staff[uid].name)).catch(()=>toast('تعذّر التغيير'))};
 $('staffList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const uid=b.closest('[data-u]').dataset.u;const x=staff[uid];
   if(await ask('إيقاف دخول '+x.name+'؟ تسجيلاتها السابقة تبقى.'))fs.doc('staff/'+uid).delete().then(()=>toast('تم الإيقاف')).catch(()=>toast('تعذّر الإيقاف'))};
 $('meReset').onclick=async()=>{try{await firebase.auth().sendPasswordResetEmail(me.email);toast('أرسلنا رابط تغيير كلمة المرور إلى إيميلك')}catch(e){toast('تعذّر الإرسال')}};
 $('meOut').onclick=async()=>{if(await ask('تسجيل الخروج من هذا الجهاز؟')){LS.set(KEY,'');await firebase.auth().signOut();location.reload()}};
 function renderSettings(){const s=S.settings;renderSecs();
-  $('exList').innerHTML=exams().map((e,i)=>`<div class="exrow" data-i="${i}"><input value="${esc(e.name)}" data-k="name" aria-label="اسم الفحص"><input value="${money(e.price)}" data-k="price" inputmode="numeric" aria-label="السعر"><button class="btn lite sm" data-a="rm" aria-label="حذف">حذف</button></div>`).join('');
+  const m=multi();const gcols=`grid-template-columns:minmax(0,3fr) minmax(0,2fr) ${m?'minmax(0,2fr) ':''}auto`;
+  $('exHead').style.cssText='font-size:13px;'+gcols;$('exHead').innerHTML=m?'<span>الفحص</span><span>السعر</span><span>يظهر في</span><span></span>':'';$('exHead').hidden=!m;
+  $('exList').innerHTML=exams().map((e,i)=>`<div class="exrow" style="${gcols}" data-i="${i}"><input value="${esc(e.name)}" data-k="name" aria-label="اسم الفحص"><input value="${money(e.price)}" data-k="price" inputmode="numeric" aria-label="السعر">${m?`<select data-k="cl" aria-label="العيادة"><option value="">كل العيادات</option>${clOpts(e.cl||'')}</select>`:''}<button class="btn lite sm" data-a="rm" aria-label="حذف">حذف</button></div>`).join('');
+  $('clList').innerHTML=clinics().map((c,i)=>`<div class="exrow" style="grid-template-columns:minmax(0,1fr) auto" data-i="${i}"><input value="${esc(c.name)}" data-k="cn" aria-label="اسم العيادة"><button class="btn lite sm" data-a="crm">حذف</button></div>`).join('')||'<div class="mut">عيادة واحدة (بدون فصل)</div>';
+  const untag=['visits','patients','expenses'].reduce((n,k)=>n+Object.values(S[k]).filter(x=>!x.clinic).length,0);
+  $('clOld').innerHTML=multi()&&untag?`<div class="flag" style="display:block">يوجد ${untag} سجل قديم بدون عيادة (تظهر في كل العيادات). انقلها إلى: <select id="clOldSel" style="width:auto;margin-inline:6px">${clOpts('')}</select><button class="btn sm" id="clOldGo">نقل</button></div>`:'';
   $('tpList').innerHTML=tpls().map((t,i)=>`<div class="exrow" style="grid-template-columns:minmax(0,1fr) auto auto" data-i="${i}"><span>${esc(t.name)}</span><button class="btn lite sm" data-a="ed">تعديل</button><button class="btn lite sm" data-a="rm">حذف</button></div>`).join('');
   if(document.activeElement?.closest?.('#settings .card:last-child'))return;
   $('sClinic').value=s.clinic||'';$('sDoctor').value=s.doctor||'';$('sTitle').value=s.title||'';$('sAddr').value=s.addr||'';}
 function saveExams(l){put('settings',Object.assign({},S.settings,{exams:l}))}
 $('exList').onchange=e=>{const r=e.target.closest('.exrow');if(!r)return;const l=exams().map(x=>Object.assign({},x));const x=l[r.dataset.i];
-  if(e.target.dataset.k==='name')x.name=e.target.value.trim()||x.name;else x.price=num(e.target.value);saveExams(l);toast('تم الحفظ')};
+  if(e.target.dataset.k==='name')x.name=e.target.value.trim()||x.name;else if(e.target.dataset.k==='cl'){if(e.target.value)x.cl=e.target.value;else delete x.cl}else x.price=num(e.target.value);saveExams(l);toast('تم الحفظ')};
+const saveClinics=l=>put('settings',Object.assign({},S.settings,{clinics:l}));
+$('clAdd').onclick=()=>{const n=$('clNew').value.trim();if(!n)return;saveClinics([...clinics(),{id:'c'+uid(),name:n}]);$('clNew').value='';toast('تمت الإضافة')};
+$('clList').onchange=e=>{const r=e.target.closest('.exrow');if(!r)return;const l=clinics().map(x=>Object.assign({},x));l[r.dataset.i].name=e.target.value.trim()||l[r.dataset.i].name;saveClinics(l);toast('تم الحفظ')};
+$('clList').onclick=async e=>{const b=e.target.closest('[data-a=crm]');if(!b)return;const i=+b.closest('.exrow').dataset.i;const l=clinics().slice();
+  if(await ask('حذف عيادة «'+l[i].name+'» من القائمة؟ سجلاتها تبقى محفوظة.')){l.splice(i,1);saveClinics(l)}};
+$('clOld').onclick=async e=>{if(e.target.id!=='clOldGo')return;const c=$('clOldSel').value;if(!await ask('نقل كل السجلات القديمة بدون عيادة إلى «'+clName(c)+'»؟'))return;
+  let n=0;for(const k of['patients','visits','expenses'])for(const x of Object.values(S[k]))if(!x.clinic){await put(k,Object.assign({},x,{clinic:c}));n++}toast('تم نقل '+n+' سجل')};
 $('exList').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const i=+b.closest('.exrow').dataset.i;const l=exams().map(x=>Object.assign({},x));
   if(await ask('حذف «'+l[i].name+'» من القائمة؟ (الفحوصات السابقة لا تتأثر)')){l.splice(i,1);saveExams(l)}};
 const saveTpls=l=>put('settings',Object.assign({},S.settings,{tpls:l}));
@@ -650,9 +704,11 @@ let localCopy=null;
 $('bPush').onclick=async()=>{if(!localCopy)return;if(await ask('رفع '+Object.keys(localCopy.visits).length+' فحص من هذا الجهاز إلى البيانات المشتركة؟')){await mergeIn(localCopy);$('bPush').hidden=true;toast('تم الرفع')}};
 
 /* ---------- الإصدارات ---------- */
-const VERSION='2.0 — تطبيق';
+const VERSION='2.1 — تطبيق';
 const CHANGES=[
+ ['2.1','فصل العيادتين في التطبيق: كل سكرتيرة ترى عيادتها فقط، أو كلتيهما'],
  ['2.0','تطبيق يُثبَّت على الأجهزة، دخول بالإيميل لكل سكرتيرة، عمل بدون إنترنت مع مزامنة تلقائية'],
+ ['1.9','فصل العيادتين (الطارمية والغزالية): قائمة وأرشيف وحسابات وأسعار لكل عيادة'],
  ['1.8','شريط يوضّح هل البرنامج متصل بالحساب، وتنبيه أحمر إذا لم يكن مسجّل الدخول'],
  ['1.7','التثبيت على الحاسبة، وطريقة إضافته للآيفون والأندرويد'],
  ['1.6','زر الإعدادات في أعلى الشاشة، وقسم التحديثات (للطبيب فقط)'],
@@ -668,8 +724,8 @@ $('verNo').textContent=VERSION;
 $('verLog').innerHTML=CHANGES.map(([v,t])=>`<li><b>${v}</b>: ${esc(t)}</li>`).join('');
 
 /* ---------- العرض ---------- */
-function renderAll(){$('clinicLine').textContent=(S.settings.clinic||'')+(S.settings.doctor?' — '+S.settings.doctor:'');
-  if(document.activeElement!==$('fExam')&&!$('fName').value){const cur=$('fExam').value;$('fExam').innerHTML=examOptions(examBy(cur)?cur:exams()[0]?.name);if(!$('fPrice').value)setPrice()}
+function renderAll(){renderClinicUI();$('clinicLine').textContent=(S.settings.clinic||'')+(effClinic()?' — '+clName(effClinic()):'')+(S.settings.doctor?' — '+S.settings.doctor:'');
+  if(document.activeElement!==$('fExam')&&!$('fName').value){fillExam();if(!$('fPrice').value)setPrice()}
   renderDay();renderQueue();renderArchive();renderMoney();renderSettings();setStatus();}
 
 /* ---------- التشغيل ---------- */
@@ -705,11 +761,12 @@ else{
       try{await fs.doc('staff/'+u.uid).set({name:S.settings.doctor||'الطبيب',email:u.email,role:'doc',created:Date.now()});sd=await fs.doc('staff/'+u.uid).get()}catch(e){sd=null}}
     if(!sd||!sd.exists){$('lErr').textContent='هذا الحساب غير مفعّل. اطلب من الطبيب إضافتك.';await firebase.auth().signOut();return}
     const info=sd.data();myRole=info.role==='doc'?'doc':'sec';myName=info.name||u.email;
+    lockedClinic=myRole==='sec'&&info.clinic?info.clinic:null;if(lockedClinic)curClinic=lockedClinic;
     localStorage.setItem('sonar_logged','1');$('login').hidden=true;
     $('roleDoc').hidden=myRole!=='doc';$('gear').hidden=myRole!=='doc';
     docUnlocked=myRole==='doc';setRole(myRole);
     const cols=myRole==='doc'?['patients','visits','expenses']:['patients','visits'];
-    for(const col of cols)unsubs.push(fs.collection(col).onSnapshot({includeMetadataChanges:true},snap=>{const m={};snap.docs.forEach(x=>{const o=x.data();if(o&&o.id)m[o.id]=Object.assign({},o)});
+    for(const col of cols)unsubs.push((lockedClinic&&col!=='expenses'?fs.collection(col).where('clinic','==',lockedClinic):fs.collection(col)).onSnapshot({includeMetadataChanges:true},snap=>{const m={};snap.docs.forEach(x=>{const o=x.data();if(o&&o.id)m[o.id]=Object.assign({},o)});
       S[col]=m;online=!snap.metadata.fromCache;saveLocal();renderAll()},err=>{toast('خطأ في القراءة: '+err.code)}));
     unsubs.push(fs.doc('settings/main').onSnapshot(s=>{if(s.exists){const raw=Object.assign({pv:0},s.data());const m=migrate(raw);S.settings=Object.assign({},DEFAULT_SET,m);saveLocal();renderAll();if(m!==raw&&myRole==='doc'&&!s.metadata.fromCache)put('settings',S.settings)}},()=>{}));
     if(myRole==='doc')unsubs.push(fs.collection('staff').onSnapshot(q=>{staff={};q.docs.forEach(d=>staff[d.id]=d.data());renderSecs()},()=>{}));
