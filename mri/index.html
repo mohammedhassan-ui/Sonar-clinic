@@ -1,0 +1,998 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e6b5c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="حسابات الرنين">
+<title>حسابات الرنين - الغزالية</title>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#1d2733;--muted:#677487;--line:#dfe4ea;--accent:#0e6b5c;--accent2:#1ba088;--good:#1f8a4c;--bad:#c0392b}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px}
+header{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;padding:18px 20px}
+header h1{margin:0;font-size:22px}
+header p{margin:4px 0 0;opacity:.9;font-size:13px}
+nav{display:flex;gap:6px;flex-wrap:wrap;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav button{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:8px;cursor:pointer;font:inherit}
+nav button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+main{max-width:1200px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:16px}
+.card h2{margin:0 0 12px;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+input,select{font:inherit;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.chk{flex-direction:row;align-items:center;gap:8px;padding-top:22px;color:var(--ink)}
+.btn{background:var(--accent);color:#fff;border:0;padding:9px 18px;border-radius:8px;cursor:pointer;font:inherit}
+.btn.sec{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+.btn.del{background:none;color:var(--bad);border:0;cursor:pointer;padding:2px 6px}
+.btn.edit{background:none;color:var(--accent);border:0;cursor:pointer;padding:2px 6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-top:12px}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{background:#f0f3f7;font-weight:600}
+tfoot td{font-weight:700;background:#f8fafc}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+.stat .k{font-size:13px;color:var(--muted)}
+.stat .v{font-size:24px;font-weight:700;margin-top:4px}
+.v.good{color:var(--good)}.v.bad{color:var(--bad)}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;background:#eef2f7}
+.tag.p{background:#fff3d6;color:#8a5a00}.tag.d{background:#e3f4ea;color:#1f6b3d}.tag.c{background:#e7ecff;color:#2c3f9e}
+.hint{font-size:12px;color:var(--muted)}
+.hidden{display:none}
+.savebar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 16px;font-size:14px;border-bottom:1px solid var(--line)}
+.savebar.ok{background:#e3f4ea;color:#1f6b3d}.savebar.warn{background:#fff3d6;color:#7a4f00}.savebar.bad{background:#fde8e6;color:#9b2a1f}
+.savebar .btn{padding:6px 14px}
+@media print{.savebar,nav,.noprint,header p{display:none}body{background:#fff}.card{border:0}}
+/* ===== التقرير الشهري والرسوم ===== */
+.mr-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:16px}
+#tab-monthly .chk{display:flex;flex-direction:row;align-items:center;gap:8px;padding-top:22px;color:var(--ink)}
+#mrKpi{grid-template-columns:repeat(auto-fit,minmax(165px,1fr))}
+.mr-grid .card{margin-bottom:0}.mr-grid{margin-bottom:16px}
+.mr-svg{width:100%;height:auto;display:block}
+.mr-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;margin-bottom:6px;color:var(--ink)}
+.mr-legend i,.mr-tip i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:5px;vertical-align:middle}
+.mr-tip{position:fixed;z-index:99;display:none;pointer-events:none;background:#1d2733;color:#fff;font-size:13px;padding:8px 10px;border-radius:8px;box-shadow:0 4px 14px rgba(0,0,0,.2);line-height:1.6;max-width:280px}
+.mr-tbl{margin-top:6px;font-size:13px}.mr-tbl summary{cursor:pointer;color:var(--accent)}
+.mr-hbars{display:flex;flex-direction:column;gap:6px}
+.mr-hrow{display:grid;grid-template-columns:minmax(80px,30%) 1fr 90px;gap:8px;align-items:center;font-size:13px;padding:2px 0}
+.mr-hrow:hover{background:#f4f6f9}
+.mr-hn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mr-hb{background:#eef2f7;border-radius:4px;height:14px;overflow:hidden;display:block}
+.mr-hb span{display:block;height:100%;border-radius:4px}
+.mr-hv{font-variant-numeric:tabular-nums;color:var(--muted)}
+.mr-d{font-size:12px;margin-top:4px;color:var(--muted)}.mr-d.up{color:var(--good)}.mr-d.down{color:var(--bad)}
+@media (max-width:520px){.mr-grid{grid-template-columns:1fr}}
+#rpPrint{display:none}
+@media print{
+  body.rp>*:not(#rpPrint){display:none!important}
+  body.rp #rpPrint{display:block}
+  @page{size:A4;margin:14mm}
+}
+.rp-doc{font-family:"Times New Roman",Times,serif;font-size:13pt;color:#000;direction:rtl}
+.rp-lh{height:30mm}
+.rp-doc h1{text-align:center;font-size:17pt;margin:0 0 2mm}
+.rp-doc .rp-sub{text-align:center;color:#444;margin:0 0 5mm;font-size:12pt}
+.rp-doc h2{font-size:14pt;color:#0d4f8b;margin:5mm 0 2mm;break-after:avoid}
+.rp-doc table{width:100%;border-collapse:collapse;font-size:11pt;margin-bottom:2mm}
+.rp-doc table.sm{font-size:9pt}
+.rp-doc th,.rp-doc td{border:1px solid #999;padding:3px 6px;text-align:right;white-space:normal}
+.rp-doc th{background:#e8edf3}.rp-doc tfoot td{background:#f4f6f9;font-weight:bold}.rp-doc td.b{font-weight:bold}
+.rp-doc tr{break-inside:avoid}
+.rp-sign{display:flex;justify-content:space-around;margin-top:14mm;font-weight:bold;text-align:center;break-inside:avoid}
+
+.mr-cmp{display:flex;flex-direction:column;gap:8px}
+.mr-crow{display:grid;grid-template-columns:minmax(80px,22%) 1fr 150px;gap:8px;align-items:center;font-size:13px}
+.mr-cbars{display:flex;flex-direction:column;gap:3px}
+.mr-cbars span{display:block;height:11px;border-radius:3px;min-width:2px}
+.mr-cv{font-variant-numeric:tabular-nums}.mr-cv .up{color:var(--good)}.mr-cv .down{color:var(--bad)}
+@media (max-width:520px){.mr-crow{grid-template-columns:70px 1fr 110px}}
+.login{position:fixed;inset:0;z-index:40;background:linear-gradient(135deg,var(--accent),var(--accent2));display:flex;align-items:center;justify-content:center;padding:16px}
+.login .card{width:100%;max-width:400px}.login[hidden]{display:none}.login label{margin-top:10px}.login .btn{width:100%;margin-top:14px;padding:12px}
+header{padding-top:max(18px,env(safe-area-inset-top))!important;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.who{font-size:13px;display:flex;gap:8px;align-items:center}.who button{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.5);border-radius:8px;padding:5px 12px;cursor:pointer;font:inherit}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1d2733;color:#fff;padding:10px 18px;border-radius:10px;z-index:60;display:none;max-width:90%}
+nav button[hidden],.card[hidden]{display:none}
+body:not(.p-edit) .btn.edit,body:not(.p-edit) .btn.del{display:none}
+body:not(.p-totals) #dayTable tfoot,body:not(.p-totals) #expTable tfoot{display:none}
+.staffrow{border:1px solid var(--line);border-radius:10px;padding:10px;margin:8px 0}
+.staffrow .perms{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px}
+.staffrow .perms label,.permsNew label{flex-direction:row;align-items:center;gap:6px;color:var(--ink);font-size:14px}
+.permsNew{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px}
+</style>
+</head>
+<body>
+<div id="login" class="login">
+  <form class="card" id="loginForm" autocomplete="on">
+    <h2 style="color:var(--accent);font-size:20px">حسابات الرنين - الغزالية</h2>
+    <p class="hint" id="loginSub">سجّل الدخول بالإيميل وكلمة المرور</p>
+    <label>الإيميل<input id="lEmail" type="email" autocomplete="username" dir="ltr" required></label>
+    <label>كلمة المرور<input id="lPass" type="password" autocomplete="current-password" dir="ltr" required></label>
+    <button class="btn" type="submit" id="lBtn">دخول</button>
+    <p id="lErr" style="color:var(--bad);min-height:1.5em"></p>
+    <button class="btn sec" type="button" id="lForgot">نسيت كلمة المرور</button>
+  </form>
+</div>
+<div class="toast" id="toast"></div>
+<header>
+  <div>
+  <h1>حسابات الرنين - الغزالية</h1>
+  <p>تسجيل المرضى وأجور الأطباء والمصاريف. كل ما يُسجَّل يصل لكل الأجهزة.</p>
+  </div>
+  <div class="who"><span id="whoName"></span><button id="instTop" type="button" hidden>⬇ تثبيت التطبيق</button><button id="outBtn" type="button">خروج</button></div>
+</header>
+<div id="saveBar" class="savebar warn"><span id="saveMsg">جارِ الاتصال…</span><span id="saveBtns"></span></div>
+<nav>
+  <button data-tab="entry" class="on">تسجيل مريض</button>
+  <button data-tab="expenses">المصاريف اليومية</button>
+  <button data-tab="report">الحسابات والمجاميع</button>
+  <button data-tab="monthly">التقرير الشهري والرسوم</button>
+  <button data-tab="custom">⚙ تخصيص</button>
+  <button data-tab="backup">النسخ الاحتياطي</button>
+</nav>
+<main>
+
+<section id="tab-entry">
+  <div class="card noprint">
+    <h2 id="formTitle">إضافة مريض جديد</h2>
+    <div class="grid">
+      <label>التاريخ<input type="date" id="eDate"></label>
+      <label>اسم المريض<input id="ePatient" placeholder="الاسم الكامل"></label>
+      <label>نوع الفحص<input id="eExam" list="examList" placeholder="مثال: brain, lss, knee"></label>
+      <label>الطبيب المرسل<input id="eRef" list="refList" placeholder="اسم الطبيب المرسل"></label>
+      <label>نوع الإرسال
+        <select id="eRefType"><option value="مباشر">مباشر</option><option value="ترويج">عن طريق الترويج</option></select>
+      </label>
+      <label>الطبيب الفاحص<select id="eDoctor"></select></label>
+      <label>أجرة الفحص<input type="number" id="eFee" min="0" step="any" placeholder="0"></label>
+      <label class="chk"><input type="checkbox" id="eContrast"> مع صبغة</label>
+      <label>أجور الطبيب الفاحص (التقرير)<input type="number" id="eDocFee" min="0" step="any"></label>
+      <label class="chk"><input type="checkbox" id="eNoReport"> بدون تقرير (أجور الطبيب = 0)</label>
+    </div>
+    <datalist id="refList"></datalist><datalist id="examList"></datalist>
+    <div class="row">
+      <button class="btn" id="saveEntry">حفظ</button>
+      <button class="btn sec hidden" id="cancelEdit">إلغاء التعديل</button>
+      <span class="hint" id="feeHint">أجور الطبيب تُكتب تلقائياً (بدون صبغة / مع صبغة) ويمكنك تغيير الرقم يدوياً لهذا الفحص، أو اختيار "بدون تقرير".</span>
+    </div>
+  </div>
+  <div class="card">
+    <h2>مرضى يوم <input type="date" id="dayFilter" class="noprint"> <span id="dayLabel"></span></h2>
+    <div class="tablewrap"><table id="dayTable"></table></div>
+  </div>
+</section>
+
+<section id="tab-expenses" class="hidden">
+  <div class="card noprint">
+    <h2>إضافة مصروف</h2>
+    <div class="grid">
+      <label>التاريخ<input type="date" id="xDate"></label>
+      <label>البيان<input id="xDesc" placeholder="مثال: مواد، صيانة، كهرباء"></label>
+      <label>المبلغ<input type="number" id="xAmount" min="0" step="any" placeholder="0"></label>
+    </div>
+    <div class="row"><button class="btn" id="saveExp">حفظ المصروف</button></div>
+  </div>
+  <div class="card">
+    <h2>مصاريف يوم <input type="date" id="xDayFilter" class="noprint"></h2>
+    <div class="tablewrap"><table id="expTable"></table></div>
+  </div>
+</section>
+
+<section id="tab-report" class="hidden">
+  <div class="card noprint">
+    <h2>الفترة</h2>
+    <div class="row" style="margin-top:0">
+      <label>من<input type="date" id="rFrom"></label>
+      <label>إلى<input type="date" id="rTo"></label>
+      <button class="btn sec" data-range="today">اليوم</button>
+      <button class="btn sec" data-range="month">هذا الشهر</button>
+      <button class="btn sec" data-range="lastmonth">الشهر الماضي</button>
+      <button class="btn sec" data-range="all">كل الفترات</button>
+      <button class="btn" onclick="window.print()">طباعة</button>
+      <button class="btn sec" id="csvBtn">تصدير Excel (CSV)</button>
+    </div>
+    <div class="row"><label>سحب ملف Excel لشهر كامل (كل المرضى وبياناتهم والمصاريف)<select id="xlMonth"></select></label><button class="btn" id="xlBtn">تحميل Excel الشهر</button></div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="card"><h2>توزيع صافي الأرباح على المساهمين (بالتساوي)</h2><div class="tablewrap"><table id="partners"></table></div><p class="hint">يمكن تغيير أسماء المساهمين من صفحة التخصيص.</p></div>
+  <div class="card"><h2>حسب الطبيب الفاحص</h2><div class="tablewrap"><table id="byDoctor"></table></div></div>
+  <div class="card"><h2>حسب نوع الفحص</h2><div class="tablewrap"><table id="byExam"></table></div></div>
+  <div class="card"><h2>حسب نوع الإرسال</h2><div class="tablewrap"><table id="byType"></table></div></div>
+  <div class="card"><h2>حسب الطبيب المرسل</h2><div class="tablewrap"><table id="byRef"></table></div></div>
+  <div class="card"><h2>ملخص يومي</h2><div class="tablewrap"><table id="byDay"></table></div></div>
+  <div class="card"><h2>كل المرضى في الفترة</h2><div class="tablewrap"><table id="allEntries"></table></div></div>
+  <div class="card"><h2>كل المصاريف في الفترة</h2><div class="tablewrap"><table id="allExp"></table></div></div>
+</section>
+
+<section id="tab-custom" class="hidden">
+  <div class="card"><h2>تخصيص البرنامج</h2><p class="hint">من هنا تغيّر إعدادات البرنامج بنفسك: أسماء الأطباء، أجور التقرير، قائمة أنواع الفحوصات، والمساهمين ونسبة الإدارة. التغييرات تخص الفحوصات الجديدة ولا تغيّر الحسابات القديمة.</p></div>
+  <div class="card">
+    <h2>1) الأطباء الفاحصون وأجور التقرير</h2>
+    <p class="hint">أضف أو احذف أسماء الأطباء الذين يظهرون في قائمة "الطبيب الفاحص". حذف اسم من هنا لا يغيّر الفحوصات المسجلة سابقاً باسمه. الأجور هنا هي القيمة التلقائية للفحوصات الجديدة فقط، ولا تغيّر الفحوصات القديمة.</p>
+    <div id="sDoctors"></div>
+    <div class="grid" style="margin-top:10px">
+      <label>أجور التقرير بدون صبغة<input type="number" id="sFeePlain" min="0" step="any"></label>
+      <label>أجور التقرير مع صبغة<input type="number" id="sFeeContrast" min="0" step="any"></label>
+    </div>
+    <div class="row"><button class="btn sec" id="addDoctor">إضافة طبيب</button><button class="btn" id="saveDoctors">حفظ الأطباء والأجور</button></div>
+  </div>
+  <div class="card">
+    <h2>2) أنواع الفحوصات</h2>
+    <p class="hint">هذه الأسماء تظهر كاقتراحات عند كتابة "نوع الفحص" في تسجيل المريض. اكتب كل نوع في سطر (أو افصل بفاصلة). تبقى تظهر أيضاً الأنواع المكتوبة سابقاً.</p>
+    <textarea id="sExams" rows="5" style="width:100%;font:inherit;padding:8px;border:1px solid #ccd;border-radius:8px;direction:ltr;text-align:left"></textarea>
+    <div class="row"><button class="btn" id="saveExams">حفظ أنواع الفحوصات</button></div>
+  </div>
+  <div class="card">
+    <h2>3) المساهمون ونسبة الإدارة</h2>
+    <p class="hint">صافي الأرباح يتوزع بالتساوي على المساهمين.</p>
+    <div class="grid">
+      <label>نسبة الإدارة من المدخلات (%)<input type="number" id="sAdminPct" min="0" max="100" step="any"></label>
+      <label class="chk"><input type="checkbox" id="sDeduct"> خصم حصة الإدارة قبل توزيع الأرباح</label>
+    </div>
+    <div class="grid" id="sPartners" style="margin-top:10px"></div>
+    <div class="row"><button class="btn sec" id="addPartner">إضافة مساهم</button><button class="btn" id="saveSettings">حفظ الإعدادات</button></div>
+  </div>
+  <div class="card">
+    <h2>4) حسابات الدخول والصلاحيات</h2>
+    <p class="hint">كل سكرتير يدخل بإيميله وكلمة مرور تضعها أنت هنا. غيّر صلاحيات أي شخص بالضغط على المربعات، ويُطبَّق التغيير فوراً على جهازه.</p>
+    <div id="staffList"></div>
+    <h2 style="margin-top:16px;font-size:15px">إضافة حساب جديد</h2>
+    <div class="grid">
+      <label>الاسم<input id="stName"></label>
+      <label>الإيميل<input id="stEmail" type="email" dir="ltr"></label>
+      <label>كلمة المرور (6 أحرف على الأقل)<input id="stPass" dir="ltr"></label>
+      <label>نوع الحساب<select id="stPreset"></select></label>
+    </div>
+    <div class="permsNew" id="stPerms"></div>
+    <div class="row"><button class="btn" id="stAdd">إضافة الحساب</button></div>
+  </div>
+  <div class="card"><h2>التحديثات</h2><p class="hint">نسخة التطبيق 1.2. التطبيق يتحدّث وحده؛ إذا لم يظهر الجديد أغلقه وافتحه مرتين.</p>
+    <h2 style="font-size:15px">تثبيت التطبيق</h2>
+    <button class="btn" id="instBtn" hidden>تثبيت التطبيق على هذا الجهاز</button>
+    <ul class="hint" style="line-height:1.9"><li>الآيفون: افتح الرابط في Safari ← زر المشاركة ← «إضافة إلى الشاشة الرئيسية».</li><li>الأندرويد: افتح الرابط في Chrome ← القائمة ⋮ ← «تثبيت التطبيق».</li><li>الحاسبة: في Chrome أو Edge اضغط أيقونة التثبيت في شريط العنوان.</li><li>بعد أول فتح يعمل بدون إنترنت، وما يُسجَّل يُرسل عند رجوع الإنترنت.</li></ul>
+  </div>
+</section>
+
+<section id="tab-backup" class="hidden">
+  <div class="card">
+    <h2>النسخ الاحتياطي ونقل البيانات</h2>
+    <p class="hint">البيانات محفوظة أونلاين في قاعدة البيانات. <b>لنقل البيانات القديمة:</b> افتح برنامج الحسابات القديم ← «النسخ الاحتياطي» ← «تصدير ملف البيانات»، ثم هنا اضغط «استيراد ملف بيانات» واختر الملف.</p>
+    <p class="hint">احفظ نسخة احتياطية بشكل دوري. ملف التصدير نفسه يُفتح في برنامج حسابات الإدارة لحساب نسبة الإدارة.</p>
+    <div class="row">
+      <button class="btn" id="exportBtn">تصدير ملف البيانات</button>
+      <label class="btn sec" style="flex-direction:row;color:var(--accent)">استيراد ملف بيانات<input type="file" id="importFile" accept=".json" class="hidden"></label>
+    </div>
+  </div>
+</section>
+
+<section id="tab-monthly" class="hidden">
+  <div class="card noprint">
+    <h2>التقرير الشهري</h2>
+    <div class="row" style="margin-top:0">
+      <label>الشهر<select id="mrMonth"></select></label>
+      <label>الرسوم تعرض<select id="mrSpan"><option value="6">آخر 6 أشهر</option><option value="12">آخر 12 شهر</option></select></label>
+      <label class="chk"><input type="checkbox" id="mrPatients" checked> تضمين قائمة المرضى</label>
+      <label class="chk"><input type="checkbox" id="mrLetter" checked> ترك مساحة للورق المروّس</label>
+    </div>
+    <div class="row">
+      <button class="btn" id="mrWord">تحميل التقرير Word</button>
+      <button class="btn sec" id="mrPdf">طباعة / حفظ PDF</button>
+      <button class="btn sec" id="mrXlsx">تحميل Excel الشهر</button>
+      <span class="hint">للحفظ PDF: اضغط «طباعة / حفظ PDF» ثم اختر من الطابعات «Save as PDF» أو «حفظ بتنسيق PDF».</span>
+    </div>
+  </div>
+  <div class="stats" id="mrKpi" style="margin-bottom:16px"></div>
+  <div class="mr-grid">
+    <div class="card"><h2>المدخلات الشهرية (أجور الفحوصات)</h2><div id="mrC1"></div></div>
+    <div class="card"><h2>عدد الفحوصات حسب الطبيب الفاحص</h2><div id="mrC2"></div></div>
+    <div class="card"><h2>حصص الأطباء الفاحصين (أجور التقارير)</h2><div id="mrC3"></div></div>
+    <div class="card"><h2>صافي الأرباح للتوزيع بعد حصة الإدارة</h2><div id="mrC4"></div></div>
+  </div>
+  <div class="mr-grid">
+    <div class="card"><h2 id="mrT5"></h2><div id="mrC5"></div></div>
+    <div class="card"><h2 id="mrT6"></h2><div id="mrC6"></div></div>
+  </div>
+  <div class="card"><h2 id="mrT7"></h2><div id="mrC7"></div></div>
+</section>
+</main>
+<script src="lib/firebase-app-compat.js"></script>
+<script src="lib/firebase-auth-compat.js"></script>
+<script src="lib/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+const CFG = {"storageKey": "mri_ghazaliya_accounts_v1", "branch": "الرنين - الغزالية", "fileTag": "mri-ghazaliya", "doctors": ["د. محمد بدر حسن", "د. نجاح", "د. يسر"], "feePlain": 10000, "feeContrast": 15000};
+const KEY = CFG.storageKey;
+let db = load();
+let editingId = null;
+
+function load(){ return {entries:[], expenses:[]}; }
+function save(){ syncNow(); }
+const $ = id => document.getElementById(id);
+const today = () => { const d=new Date(); d.setMinutes(d.getMinutes()-d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const fmt = n => (Math.round((+n||0)*100)/100).toLocaleString('en-US');
+const esc = s => String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const DEF_DOCTORS = CFG.doctors.slice();
+const DEF_EXAMS = ['brain','lss','C.S','dorsal','knee','shoulder','hip'];
+const examDefaults = () => (db.settings&&Array.isArray(db.settings.exams)) ? db.settings.exams : DEF_EXAMS;
+const docFee = c => { const S=db.settings||{}; return c ? (S.feeContrast!=null?S.feeContrast:CFG.feeContrast) : (S.feePlain!=null?S.feePlain:CFG.feePlain); };
+const doctorList = () => (db.settings&&Array.isArray(db.settings.doctors)&&db.settings.doctors.length) ? db.settings.doctors : DEF_DOCTORS;
+const DEF_SET = {adminPct:20, deductAdmin:true, partners:['الطرف الأول','الطرف الثاني','الطرف الثالث']};
+if(!db.settings) db.settings = JSON.parse(JSON.stringify(DEF_SET));
+
+// tabs
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('on',x===b));
+  document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('hidden',s.id!=='tab-'+b.dataset.tab));
+  render();
+});
+
+// entry form
+function fillDoctorSelect(extra){
+  CFG.doctors = doctorList().slice();
+  const cur=$('eDoctor').value, L=CFG.doctors.slice();
+  if(extra && !L.includes(extra)) L.push(extra);
+  if(!extra && editingId && cur && !L.includes(cur)) L.push(cur);
+  $('eDoctor').innerHTML = L.map(d=>`<option>${esc(d)}</option>`).join('');
+  if(extra) $('eDoctor').value=extra; else if(cur && L.includes(cur)) $('eDoctor').value=cur;
+}
+fillDoctorSelect();
+function updDocFee(){ const nr=$('eNoReport').checked; $('eDocFee').disabled=nr; $('eDocFee').value = nr ? 0 : docFee($('eContrast').checked); }
+$('eContrast').onchange = updDocFee; $('eNoReport').onchange = updDocFee;
+function resetForm(){
+  editingId=null; $('formTitle').textContent='إضافة مريض جديد'; $('cancelEdit').classList.add('hidden');
+  $('ePatient').value=''; $('eExam').value=''; $('eRef').value=''; $('eFee').value=''; $('eContrast').checked=false; $('eNoReport').checked=false; $('eRefType').value='مباشر';
+  fillDoctorSelect(); updDocFee();
+}
+$('saveEntry').onclick=()=>{
+  const e={date:$('eDate').value, patient:$('ePatient').value.trim(), exam:$('eExam').value.trim(), ref:$('eRef').value.trim(), refType:$('eRefType').value,
+    doctor:$('eDoctor').value, contrast:$('eContrast').checked, fee:+$('eFee').value||0};
+  const nr=$('eNoReport').checked, df=$('eDocFee').value.trim();
+  e.docFee = nr ? 0 : (df==='' ? docFee(e.contrast) : (+df||0));
+  if(!e.date||!e.patient){ alert('أدخل التاريخ واسم المريض'); return; }
+  if(nr) e.noReport=true;
+  if(editingId){ const o=db.entries.find(x=>x.id===editingId); Object.assign(o, e); if(!nr) delete o.noReport; }
+  else { e.id=uid(); db.entries.push(e); }
+  save(); $('dayFilter').value=e.date; resetForm(); render(); $('ePatient').focus();
+};
+$('cancelEdit').onclick=resetForm;
+function editEntry(id){
+  const e=db.entries.find(x=>x.id===id); if(!e) return;
+  editingId=id; $('formTitle').textContent='تعديل بيانات المريض'; $('cancelEdit').classList.remove('hidden');
+  $('eDate').value=e.date; $('ePatient').value=e.patient; $('eExam').value=e.exam||''; $('eRef').value=e.ref; $('eRefType').value=e.refType;
+  fillDoctorSelect(e.doctor); $('eFee').value=e.fee; $('eContrast').checked=e.contrast;
+  $('eNoReport').checked=!!e.noReport; $('eDocFee').disabled=!!e.noReport; $('eDocFee').value=e.noReport?0:e.docFee;
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+function delEntry(id){ if(confirm('حذف هذا المريض؟')){ db.entries=db.entries.filter(x=>x.id!==id); save(); render(); } }
+
+// expenses
+$('saveExp').onclick=()=>{
+  const x={id:uid(), date:$('xDate').value, desc:$('xDesc').value.trim(), amount:+$('xAmount').value||0};
+  if(!x.date||!x.desc||!x.amount){ alert('أدخل التاريخ والبيان والمبلغ'); return; }
+  db.expenses.push(x); save(); $('xDayFilter').value=x.date; $('xDesc').value=''; $('xAmount').value=''; render();
+};
+function delExp(id){ if(confirm('حذف هذا المصروف؟')){ db.expenses=db.expenses.filter(x=>x.id!==id); save(); render(); } }
+
+function entryTable(list, withActions){
+  const sumFee=list.reduce((a,e)=>a+e.fee,0), sumDoc=list.reduce((a,e)=>a+e.docFee,0);
+  if(!list.length) return '<tr><td class="hint">لا توجد بيانات</td></tr>';
+  return `<thead><tr><th>#</th><th>التاريخ</th><th>اسم المريض</th><th>نوع الفحص</th><th>الطبيب المرسل</th><th>نوع الإرسال</th><th>الطبيب الفاحص</th><th>الصبغة</th><th>أجرة الفحص</th><th>أجور الطبيب</th>${withActions?'<th class="noprint"></th>':''}</tr></thead><tbody>`+
+    list.map((e,i)=>`<tr><td>${i+1}</td><td>${e.date}</td><td>${esc(e.patient)}</td><td>${esc(e.exam)||'—'}</td><td>${esc(e.ref)||'—'}</td>
+      <td><span class="tag ${e.refType==='ترويج'?'p':'d'}">${e.refType}</span></td><td>${esc(e.doctor)}</td>
+      <td>${e.contrast?'<span class="tag c">مع صبغة</span>':'بدون'}</td><td>${fmt(e.fee)}</td><td>${e.noReport?'<span class="tag p">بدون تقرير</span>':fmt(e.docFee)}</td>
+      ${withActions?`<td class="noprint"><button class="btn edit" onclick="editEntry('${e.id}')">تعديل</button><button class="btn del" onclick="delEntry('${e.id}')">حذف</button></td>`:''}</tr>`).join('')+
+    `</tbody><tfoot><tr><td colspan="8">المجموع (${list.length} فحص)</td><td>${fmt(sumFee)}</td><td>${fmt(sumDoc)}</td>${withActions?'<td class="noprint"></td>':''}</tr></tfoot>`;
+}
+function expTable(list, withActions){
+  if(!list.length) return '<tr><td class="hint">لا توجد مصاريف</td></tr>';
+  return `<thead><tr><th>#</th><th>التاريخ</th><th>البيان</th><th>المبلغ</th>${withActions?'<th class="noprint"></th>':''}</tr></thead><tbody>`+
+    list.map((x,i)=>`<tr><td>${i+1}</td><td>${x.date}</td><td>${esc(x.desc)}</td><td>${fmt(x.amount)}</td>${withActions?`<td class="noprint"><button class="btn del" onclick="delExp('${x.id}')">حذف</button></td>`:''}</tr>`).join('')+
+    `</tbody><tfoot><tr><td colspan="3">المجموع</td><td>${fmt(list.reduce((a,x)=>a+x.amount,0))}</td>${withActions?'<td class="noprint"></td>':''}</tr></tfoot>`;
+}
+function groupTable(list, keyFn, title){
+  const g={};
+  list.forEach(e=>{const k=keyFn(e)||'—'; g[k]=g[k]||{n:0,c:0,fee:0,doc:0}; g[k].n++; if(e.contrast)g[k].c++; g[k].fee+=e.fee; g[k].doc+=e.docFee;});
+  const ks=Object.keys(g); if(!ks.length) return '<tr><td class="hint">لا توجد بيانات</td></tr>';
+  return `<thead><tr><th>${title}</th><th>عدد المرضى</th><th>منهم مع صبغة</th><th>بدون صبغة</th><th>مجموع أجرة الفحص</th><th>مجموع أجور الطبيب</th></tr></thead><tbody>`+
+    ks.sort((a,b)=>g[b].n-g[a].n).map(k=>`<tr><td>${esc(k)}</td><td>${g[k].n}</td><td>${g[k].c}</td><td>${g[k].n-g[k].c}</td><td>${fmt(g[k].fee)}</td><td>${fmt(g[k].doc)}</td></tr>`).join('')+'</tbody>';
+}
+const inRange=(d,f,t)=>(!f||d>=f)&&(!t||d<=t);
+const sortD=(a,b)=>a.date<b.date?-1:a.date>b.date?1:0;
+
+function render(){
+  const refs=[...new Set(db.entries.map(e=>e.ref).filter(Boolean))];
+  $('refList').innerHTML=refs.map(r=>`<option value="${esc(r)}">`).join('');
+  const exams=[...new Set([...examDefaults(),...db.entries.map(e=>e.exam).filter(Boolean)])];
+  $('examList').innerHTML=exams.map(r=>`<option value="${esc(r)}">`).join('');
+  const day=$('dayFilter').value;
+  $('dayTable').innerHTML=entryTable(db.entries.filter(e=>e.date===day),true);
+  const xday=$('xDayFilter').value;
+  $('expTable').innerHTML=expTable(db.expenses.filter(x=>x.date===xday),true);
+
+  const f=$('rFrom').value,t=$('rTo').value;
+  const E=db.entries.filter(e=>inRange(e.date,f,t)).sort(sortD), X=db.expenses.filter(x=>inRange(x.date,f,t)).sort(sortD);
+  const income=E.reduce((a,e)=>a+e.fee,0), docs=E.reduce((a,e)=>a+e.docFee,0), other=X.reduce((a,x)=>a+x.amount,0);
+  const totalExp=docs+other;
+  $('stats').innerHTML=[
+    ['عدد المرضى',E.length,''],
+    ['مجموع المدخلات (أجور الفحوصات)',fmt(income),'good'],
+    ['مجموع أجور الأطباء الفاحصين',fmt(docs),'bad'],
+    ['مجموع المصاريف اليومية',fmt(other),'bad'],
+    ['مجموع المصاريف الكاملة',fmt(totalExp),'bad'],
+    ['الصافي (المدخلات − المصاريف)',fmt(income-totalExp),income-totalExp>=0?'good':'bad'],
+  ].map(([k,v,c])=>`<div class="stat"><div class="k">${k}</div><div class="v ${c}">${v}</div></div>`).join('');
+  const S=db.settings, net=income-totalExp, adm=S.deductAdmin?income*S.adminPct/100:0, profit=net-adm, n=S.partners.length||1;
+  $('partners').innerHTML=`<tbody><tr><td>الصافي (المدخلات − المصاريف الكاملة)</td><td>${fmt(net)}</td></tr>`+
+    (S.deductAdmin?`<tr><td>ناقص حصة الإدارة (${S.adminPct}% من المدخلات)</td><td>${fmt(adm)}</td></tr>`:'')+
+    `<tr><td><b>صافي الأرباح للتوزيع</b></td><td><b>${fmt(profit)}</b></td></tr>`+
+    S.partners.map(p=>`<tr><td>حصة ${esc(p)} (1/${n})</td><td>${fmt(profit/n)}</td></tr>`).join('')+
+    `</tbody><tfoot><tr><td>مجموع حصص المساهمين</td><td>${fmt(S.partners.length?profit:0)}</td></tr></tfoot>`;
+  $('byDoctor').innerHTML=groupTable(E,e=>e.doctor,'الطبيب الفاحص');
+  $('byType').innerHTML=groupTable(E,e=>e.refType,'نوع الإرسال');
+  $('byExam').innerHTML=groupTable(E,e=>e.exam,'نوع الفحص');
+  $('byRef').innerHTML=groupTable(E,e=>e.ref,'الطبيب المرسل');
+  const days=[...new Set([...E.map(e=>e.date),...X.map(x=>x.date)])].sort();
+  $('byDay').innerHTML=days.length?`<thead><tr><th>التاريخ</th><th>المرضى</th><th>المدخلات</th><th>أجور الأطباء</th><th>المصاريف</th><th>الصافي</th></tr></thead><tbody>`+
+    days.map(d=>{const e=E.filter(x=>x.date===d),x=X.filter(y=>y.date===d);const i=e.reduce((a,b)=>a+b.fee,0),dc=e.reduce((a,b)=>a+b.docFee,0),o=x.reduce((a,b)=>a+b.amount,0);
+      return `<tr><td>${d}</td><td>${e.length}</td><td>${fmt(i)}</td><td>${fmt(dc)}</td><td>${fmt(o)}</td><td>${fmt(i-dc-o)}</td></tr>`}).join('')+
+    `</tbody><tfoot><tr><td>المجموع</td><td>${E.length}</td><td>${fmt(income)}</td><td>${fmt(docs)}</td><td>${fmt(other)}</td><td>${fmt(income-totalExp)}</td></tr></tfoot>`:'<tr><td class="hint">لا توجد بيانات</td></tr>';
+  $('allEntries').innerHTML=entryTable(E,false);
+  $('allExp').innerHTML=expTable(X,false);
+}
+
+document.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>{
+  const r=b.dataset.range,td=today();
+  if(r==='today'){$('rFrom').value=td;$('rTo').value=td;}
+  else if(r==='month'){$('rFrom').value=td.slice(0,8)+'01';$('rTo').value=td;}
+  else if(r==='lastmonth'){let y=+td.slice(0,4),m=+td.slice(5,7)-1;if(!m){m=12;y--;}const mm=String(m).padStart(2,'0'),last=new Date(y,m,0).getDate();$('rFrom').value=`${y}-${mm}-01`;$('rTo').value=`${y}-${mm}-${last}`;}
+  else {$('rFrom').value='';$('rTo').value='';}
+  render();
+});
+['dayFilter','xDayFilter','rFrom','rTo'].forEach(id=>$(id).onchange=render);
+
+function download(name, text, type){
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+$('csvBtn').onclick=()=>{
+  const f=$('rFrom').value,t=$('rTo').value;
+  const rows=[['التاريخ','اسم المريض','نوع الفحص','الطبيب المرسل','نوع الإرسال','الطبيب الفاحص','الصبغة','أجرة الفحص','أجور الطبيب']];
+  db.entries.filter(e=>inRange(e.date,f,t)).sort(sortD).forEach(e=>rows.push([e.date,e.patient,e.exam||'',e.ref,e.refType,e.doctor,e.contrast?'مع صبغة':'بدون',e.fee,e.noReport?'0 (بدون تقرير)':e.docFee]));
+  rows.push([]); rows.push(['المصاريف']); rows.push(['التاريخ','البيان','المبلغ']);
+  db.expenses.filter(x=>inRange(x.date,f,t)).sort(sortD).forEach(x=>rows.push([x.date,x.desc,x.amount]));
+  const csv='﻿'+rows.map(r=>r.map(c=>'"'+String(c??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  download(CFG.fileTag+'-'+today()+'.csv',csv,'text/csv;charset=utf-8');
+};
+$('exportBtn').onclick=()=>{
+  try{ localStorage.setItem(KEY+'_lastExport', today()); }catch(e){}
+  download(CFG.fileTag+'-'+today()+'.json',JSON.stringify({program:CFG.storageKey,branch:CFG.branch,exported:today(),...db},null,1),'application/json');
+};
+$('importFile').onchange=ev=>{
+  const file=ev.target.files[0]; if(!file) return;
+  const rd=new FileReader(); rd.onload=()=>{
+    try{ const d=JSON.parse(rd.result); if(!d.entries) throw 0;
+      if(d.program && d.program!==CFG.storageKey && !confirm('هذا الملف من برنامج آخر ('+(d.branch||'')+'). هل تريد المتابعة؟')) return;
+      const has=db.entries.length||db.expenses.length;
+      if(has && confirm('يوجد بيانات حالية في البرنامج.\nاضغط "موافق" لدمج الملف مع البيانات الحالية (بدون تكرار).\nاضغط "إلغاء" لاستبدال البيانات الحالية بالكامل.')){
+        const ei=new Set(db.entries.map(e=>e.id)), xi=new Set(db.expenses.map(x=>x.id));
+        const ne=d.entries.filter(e=>!ei.has(e.id)), nx=(d.expenses||[]).filter(x=>!xi.has(x.id));
+        db.entries.push(...ne); db.expenses.push(...nx); save(); render();
+        alert('تم الدمج: '+ne.length+' فحص و '+nx.length+' مصروف جديد'); return;
+      }
+      if(has && !confirm('سيتم استبدال البيانات الحالية بالملف المستورد. متابعة؟')) return;
+      db={entries:d.entries,expenses:d.expenses||[],settings:d.settings||db.settings}; fillSettings(); save(); render(); alert('تم الاستيراد: '+db.entries.length+' فحص و '+db.expenses.length+' مصروف');
+    }catch(e){ alert('ملف غير صالح'); }
+  }; rd.readAsText(file); ev.target.value='';
+};
+
+['eDate','dayFilter','xDate','xDayFilter'].forEach(id=>$(id).value=today());
+$('rFrom').value=today().slice(0,8)+'01'; $('rTo').value=today();
+function fillSettings(){ const S=db.settings;
+  $('sAdminPct').value=S.adminPct; $('sDeduct').checked=S.deductAdmin;
+  $('sPartners').innerHTML=S.partners.map((p,i)=>`<label>اسم المساهم ${i+1}<input class="pName" value="${esc(p)}"></label>`).join('');
+  fillDoctorsSettings(doctorList()); $('sFeePlain').value=docFee(false); $('sFeeContrast').value=docFee(true);
+  $('sExams').value=examDefaults().join('\n');
+  fillDoctorSelect(); if(!editingId) updDocFee(); }
+$('saveExams').onclick=()=>{ db.settings.exams=[...new Set($('sExams').value.split(/[\n,،]+/).map(x=>x.trim()).filter(Boolean))]; save(); fillSettings(); render(); alert('تم حفظ أنواع الفحوصات'); };
+function fillDoctorsSettings(list){
+  $('sDoctors').innerHTML=list.map((d,i)=>`<div class="row" style="margin:4px 0"><label style="flex:1">الطبيب ${i+1}<input class="dName" value="${esc(d)}"></label><button class="btn del" type="button" onclick="delDoctorRow(${i})">حذف</button></div>`).join(''); }
+const readDoctorRows = () => [...document.querySelectorAll('.dName')].map(x=>x.value.trim());
+function delDoctorRow(i){ const L=readDoctorRows(); if(L.filter(Boolean).length<=1){ alert('يجب أن يبقى طبيب واحد على الأقل'); return; } L.splice(i,1); fillDoctorsSettings(L); }
+$('addDoctor').onclick=()=>{ const L=readDoctorRows(); L.push(''); fillDoctorsSettings(L); const ins=document.querySelectorAll('.dName'); ins[ins.length-1].focus(); };
+$('saveDoctors').onclick=()=>{ const L=[...new Set(readDoctorRows().filter(Boolean))];
+  if(!L.length){ alert('أدخل اسم طبيب واحد على الأقل'); return; }
+  const S=db.settings; S.doctors=L;
+  const fp=$('sFeePlain').value.trim(), fc=$('sFeeContrast').value.trim();
+  S.feePlain = fp==='' ? CFG.feePlain : (+fp||0); S.feeContrast = fc==='' ? CFG.feeContrast : (+fc||0);
+  save(); fillSettings(); render(); alert('تم حفظ الأطباء والأجور'); };
+$('addPartner').onclick=()=>{ db.settings.partners.push('مساهم '+(db.settings.partners.length+1)); fillSettings(); };
+$('saveSettings').onclick=()=>{ const S=db.settings;
+  S.adminPct=+$('sAdminPct').value||0; S.deductAdmin=$('sDeduct').checked;
+  S.partners=[...document.querySelectorAll('.pName')].map(x=>x.value.trim()).filter(Boolean);
+  save(); render(); alert('تم حفظ الإعدادات'); };
+fillSettings(); updDocFee(); render();
+// ===== Firebase: الدخول والصلاحيات والمزامنة =====
+let fs=null, me=null, myInfo=null, unsubs=[], staffUnsub=null, staff={};
+const PERMS=[['add','إضافة فحوصات'],['exp','إضافة صرفيات'],['edit','تعديل وحذف'],['all','كل الأيام والشهر'],['totals','المجاميع والحسابات'],['profit','الأرباح وحصص المساهمين']];
+const PRESETS=[['sec1','سكرتير تسجيل (اليوم فقط)',{add:true,exp:true}],['sec2','سكرتير متابعة (كل الشهر مع المجاميع)',{add:true,exp:true,edit:true,all:true,totals:true}],['view','مساهم (مشاهدة الحسابات فقط)',{all:true,totals:true,profit:true}],['custom','مخصص (اختر بنفسك)',{}]];
+const isDoc=()=>!!myInfo&&myInfo.role==='doc';
+const can=p=>isDoc()||!!(myInfo&&myInfo.perms&&myInfo.perms[p]);
+const readAll=()=>can('all')||can('totals')||can('profit');
+const dnOf=d=>{const m=/^(\d{4})-(\d\d)-(\d\d)$/.exec(d||'');return m?Date.UTC(+m[1],+m[2]-1,+m[3])/864e5:0};
+const stable=o=>Array.isArray(o)?'['+o.map(stable).join(',')+']':(o&&typeof o==='object')?'{'+Object.keys(o).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}':JSON.stringify(o===undefined?null:o);
+const toDoc=o=>{const x=JSON.parse(JSON.stringify(o));x.dn=dnOf(o.date);return x};
+const COLS={entries:'mri_entries',expenses:'mri_expenses'};
+let synced={entries:new Map(),expenses:new Map()}, setSynced=null, setLoaded=false;
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';clearTimeout(t._h);t._h=setTimeout(()=>t.style.display='none',4000)}
+function syncNow(){
+  if(!fs||!me) return;
+  const ops=[];
+  for(const k of ['entries','expenses']){
+    const seen=new Set();
+    for(const o of db[k]){ if(!o.id) o.id=uid(); seen.add(o.id); const d=toDoc(o), j=stable(d);
+      if(synced[k].get(o.id)!==j){ ops.push([COLS[k]+'/'+o.id,d]); synced[k].set(o.id,j); } }
+    for(const id of [...synced[k].keys()]) if(!seen.has(id)){ ops.push([COLS[k]+'/'+id,null]); synced[k].delete(id); }
+  }
+  if(isDoc()&&setLoaded&&db.settings){ const j=stable(db.settings); if(j!==setSynced){ ops.push(['mri_settings/main',JSON.parse(JSON.stringify(db.settings))]); setSynced=j; } }
+  for(let i=0;i<ops.length;i+=400){ const b=fs.batch();
+    ops.slice(i,i+400).forEach(([p,d])=>d?b.set(fs.doc(p),d):b.delete(fs.doc(p)));
+    b.commit().catch(e=>alert(e.code==='permission-denied'?'ليس لديك صلاحية لهذا العمل، لم يُحفظ.':'تعذّر الحفظ: '+(e.code||e.message))); }
+  setStatus();
+}
+let online=false;
+function setStatus(){
+  const bar=$('saveBar'), msg=$('saveMsg'); let cls, m;
+  if(!me){cls='warn';m='غير مسجّل الدخول';}
+  else if(online&&navigator.onLine){cls='ok';m='✔ <b>متصل</b>: كل ما يُسجَّل يُحفظ فوراً ويصل لكل الأجهزة';}
+  else {cls='warn';m='⚠ <b>بدون إنترنت</b>: التسجيل مستمر على هذا الجهاز، ويُرسل تلقائياً عند رجوع الإنترنت';}
+  bar.className='savebar '+cls; msg.innerHTML=m; $('saveBtns').innerHTML='';
+}
+addEventListener('online',setStatus); addEventListener('offline',setStatus);
+
+function applyPerms(){
+  const P={entry:can('add')||can('edit')||can('all'), expenses:can('exp')||can('edit'), report:can('totals')||can('profit'), monthly:can('profit'), custom:isDoc(), backup:isDoc()};
+  let first=null, curOk=false;
+  document.querySelectorAll('nav button').forEach(b=>{const ok=!!P[b.dataset.tab]; b.hidden=!ok; if(ok&&!first) first=b; if(ok&&b.classList.contains('on')) curOk=true;});
+  if(!curOk&&first) first.click();
+  if(!first) document.querySelectorAll('main>section').forEach(s=>s.classList.add('hidden'));
+  document.body.classList.toggle('p-edit',can('edit')); document.body.classList.toggle('p-totals',can('totals')||can('profit'));
+  $('tab-entry').querySelector('.card').hidden=!(can('add')||can('edit'));
+  $('tab-expenses').querySelector('.card').hidden=!can('exp');
+  $('partners').closest('.card').hidden=!can('profit');
+  const lim=!can('all');
+  ['eDate','dayFilter','xDate','xDayFilter'].forEach(id=>{ if(lim) $(id).value=today(); $(id).disabled=lim; });
+  $('whoName').textContent=myInfo?(myInfo.name||me.email):'';
+}
+// يخفي «الصافي» من مجاميع من لا يملك صلاحية الأرباح
+(function(){ const _r=render; render=function(){ _r.apply(this,arguments); if(myInfo&&!can('profit')){ const st=$('stats'); const last=st&&st.lastElementChild; if(last) last.remove(); } }; })();
+
+function subscribe(){
+  unsubs.forEach(f=>f()); unsubs=[];
+  db.entries=[]; db.expenses=[]; synced={entries:new Map(),expenses:new Map()};
+  for(const k of ['entries','expenses']){
+    let q=fs.collection(COLS[k]); if(!readAll()) q=q.where('dn','>=',dnOf(today())-1);
+    unsubs.push(q.onSnapshot({includeMetadataChanges:true},snap=>{
+      db[k]=snap.docs.map(d=>d.data()).filter(o=>o&&o.id);
+      synced[k]=new Map(db[k].map(o=>[o.id,stable(toDoc(o))]));
+      online=!snap.metadata.fromCache; setStatus(); render();
+    },err=>toast('خطأ في القراءة: '+err.code)));
+  }
+  unsubs.push(fs.doc('mri_settings/main').onSnapshot(sn=>{
+    if(sn.exists){ db.settings=Object.assign(JSON.parse(JSON.stringify(DEF_SET)),sn.data()); setSynced=stable(db.settings); }
+    if(sn.exists||!sn.metadata.fromCache) setLoaded=true;
+    fillSettings(); render();
+  },()=>{}));
+  if(isDoc()){ unsubs.push(fs.collection('mri_staff').onSnapshot(q=>{staff={};q.docs.forEach(d=>staff[d.id]=d.data());renderStaff();},()=>{})); }
+  applyPerms(); render();
+}
+
+// ----- إدارة الحسابات (للطبيب) -----
+const permBoxes=(p,attr)=>PERMS.map(([k,l])=>`<label><input type="checkbox" ${attr}="${k}" ${p&&p[k]?'checked':''}> ${l}</label>`).join('');
+function renderStaff(){
+  const l=Object.entries(staff).sort((a,b)=>(a[1].role==='doc'?-1:1)-(b[1].role==='doc'?-1:1)||String(a[1].name).localeCompare(b[1].name));
+  $('staffList').innerHTML=l.map(([u,x])=>`<div class="staffrow" data-u="${esc(u)}"><div class="row" style="margin:0;justify-content:space-between"><span><b>${esc(x.name||'')}</b> <span class="hint" dir="ltr">${esc(x.email||'')}</span> · ${x.role==='doc'?'الطبيب (كل الصلاحيات)':'سكرتير'}</span>${x.role==='doc'?'':'<button class="btn del" data-stop="1">إيقاف الدخول</button>'}</div>${x.role==='doc'?'':`<div class="perms">${permBoxes(x.perms,'data-p')}</div>`}</div>`).join('')||'<p class="hint">لا توجد حسابات بعد</p>';
+}
+$('stPreset').innerHTML=PRESETS.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+function presetPerms(){ const p=PRESETS.find(x=>x[0]===$('stPreset').value); if(p[0]!=='custom') $('stPerms').innerHTML=permBoxes(p[2],'data-np'); }
+$('stPreset').onchange=presetPerms; presetPerms();
+$('stPerms').onchange=()=>{$('stPreset').value='custom';};
+$('staffList').onchange=e=>{ const t=e.target; if(!t.dataset.p) return; const u=t.closest('[data-u]').dataset.u;
+  fs.doc('mri_staff/'+u).update({['perms.'+t.dataset.p]:t.checked}).then(()=>toast('تم تغيير صلاحيات '+staff[u].name)).catch(()=>toast('تعذّر التغيير')); };
+$('staffList').onclick=e=>{ const b=e.target.closest('[data-stop]'); if(!b) return; const u=b.closest('[data-u]').dataset.u;
+  if(confirm('إيقاف دخول '+staff[u].name+'؟ تسجيلاته السابقة تبقى.')) fs.doc('mri_staff/'+u).delete().then(()=>toast('تم الإيقاف')).catch(()=>toast('تعذّر الإيقاف')); };
+$('stAdd').onclick=async()=>{
+  const n=$('stName').value.trim(), em=$('stEmail').value.trim(), pw=$('stPass').value;
+  if(!n||!em||pw.length<6){ alert('اكتب الاسم والإيميل وكلمة مرور من 6 أحرف'); return; }
+  const perms={}; document.querySelectorAll('[data-np]').forEach(c=>perms[c.dataset.np]=c.checked);
+  try{ const sec=firebase.apps.find(a=>a.name==='adder')||firebase.initializeApp(FIREBASE_CONFIG,'adder');
+    if(FIREBASE_CONFIG.emulator&&!sec._emu){ sec.auth().useEmulator('http://127.0.0.1:9099'); sec._emu=1; }
+    let u; try{ u=(await sec.auth().createUserWithEmailAndPassword(em,pw)).user.uid; }
+    catch(e){ if(e.code!=='auth/email-already-in-use') throw e; u=(await sec.auth().signInWithEmailAndPassword(em,pw)).user.uid; }
+    await sec.auth().signOut();
+    await fs.doc('mri_staff/'+u).set({name:n,email:em,role:'sec',perms,created:Date.now()});
+    $('stName').value=$('stEmail').value=$('stPass').value=''; alert('تمت إضافة '+n+'. أعطه الإيميل وكلمة المرور ورابط التطبيق.');
+  }catch(e){ alert(e.code==='auth/email-already-in-use'||e.code==='auth/invalid-credential'||e.code==='auth/wrong-password'?'هذا الإيميل مسجّل سابقاً بكلمة مرور أخرى. اكتب كلمة مروره الحالية.':e.code==='auth/invalid-email'?'الإيميل غير صحيح':'تعذّرت الإضافة: '+(e.code||e.message)); }
+};
+
+// ----- الدخول -----
+if(!window.firebase||!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey){ $('loginSub').textContent='التطبيق غير مربوط بقاعدة البيانات بعد.'; $('lBtn').disabled=true; }
+else {
+  firebase.initializeApp(FIREBASE_CONFIG);
+  fs=firebase.firestore();
+  if(FIREBASE_CONFIG.emulator){ firebase.auth().useEmulator('http://127.0.0.1:9099'); fs.useEmulator('127.0.0.1',8080); }
+  try{ fs.enablePersistence({synchronizeTabs:true}).catch(()=>{}); }catch(e){}
+  const authMsg=c=>({'auth/invalid-credential':'الإيميل أو كلمة المرور غير صحيحة','auth/wrong-password':'كلمة المرور غير صحيحة','auth/user-not-found':'لا يوجد حساب بهذا الإيميل','auth/invalid-email':'الإيميل غير صحيح','auth/too-many-requests':'محاولات كثيرة، انتظر قليلاً','auth/network-request-failed':'لا يوجد إنترنت'}[c]||('تعذّر الدخول: '+c));
+  $('loginForm').onsubmit=async e=>{ e.preventDefault(); $('lErr').textContent=''; $('lBtn').disabled=true;
+    try{ await firebase.auth().signInWithEmailAndPassword($('lEmail').value.trim(),$('lPass').value); }catch(x){ $('lErr').textContent=authMsg(x.code); } $('lBtn').disabled=false; };
+  $('lForgot').onclick=async()=>{ const em=$('lEmail').value.trim(); if(!em){ $('lErr').textContent='اكتب إيميلك أولاً'; return; }
+    try{ await firebase.auth().sendPasswordResetEmail(em); $('lErr').textContent='أرسلنا رابط تغيير كلمة المرور إلى '+em; }catch(x){ $('lErr').textContent=authMsg(x.code); } };
+  $('outBtn').onclick=async()=>{ if(!confirm('تسجيل الخروج من هذا الجهاز؟ تُمسح نسخة البيانات المحفوظة عليه.')) return;
+    unsubs.forEach(f=>f()); if(staffUnsub) staffUnsub(); await firebase.auth().signOut();
+    try{ await fs.terminate(); await fs.clearPersistence(); }catch(e){} location.reload(); };
+  firebase.auth().onAuthStateChanged(async u=>{
+    unsubs.forEach(f=>f()); unsubs=[]; if(staffUnsub){ staffUnsub(); staffUnsub=null; } me=u; myInfo=null;
+    if(!u){ $('login').hidden=false; setStatus(); return; }
+    const ref=fs.doc('mri_staff/'+u.uid); let sd=null;
+    try{ sd=await ref.get(); }catch(e){}
+    if(!sd||!sd.exists){ // أول دخول للطبيب: تسمح به قواعد Firebase لإيميل الطبيب فقط
+      try{ await ref.set({name:CFG.doctors[0]||'الطبيب',email:u.email,role:'doc',created:Date.now()}); sd=await ref.get(); }catch(e){ sd=null; } }
+    if(!sd||!sd.exists){ $('lErr').textContent='هذا الحساب غير مفعّل في برنامج الرنين. اطلب من الطبيب إضافتك.'; await firebase.auth().signOut(); return; }
+    myInfo=sd.data(); $('login').hidden=true;
+    subscribe();
+    let first=true;
+    staffUnsub=ref.onSnapshot(x=>{ if(first){first=false;return;}
+      if(!x.exists){ alert('تم إيقاف دخولك إلى برنامج الرنين.'); $('outBtn').onclick&&firebase.auth().signOut().then(()=>location.reload()); return; }
+      const n=x.data(); if(stable(n.perms||{})!==stable(myInfo.perms||{})||n.role!==myInfo.role){ myInfo=n; subscribe(); toast('تم تحديث صلاحياتك'); } else myInfo=n; },()=>{});
+  });
+}
+let instEvt=null; addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); instEvt=e; $('instBtn').hidden=false; $('instTop').hidden=false; });
+async function doInstall(){ if(instEvt){ instEvt.prompt(); await instEvt.userChoice; instEvt=null; $('instBtn').hidden=true; $('instTop').hidden=true; }
+  else alert('الآيفون: افتح الرابط في Safari ← زر المشاركة ← «إضافة إلى الشاشة الرئيسية».'); }
+$('instBtn').onclick=doInstall; $('instTop').onclick=doInstall;
+// الآيفون لا يعرض زر تثبيت تلقائي: نُظهر الزر مع الشرح إذا لم يكن مثبّتاً
+if(/iPhone|iPad|iPod/.test(navigator.userAgent)&&!navigator.standalone) $('instTop').hidden=false;
+addEventListener('appinstalled',()=>{ $('instTop').hidden=true; $('instBtn').hidden=true; });
+if('serviceWorker' in navigator&&window.isSecureContext) navigator.serviceWorker.register('sw.js').catch(()=>{});
+setStatus();
+</script>
+<script>
+/* ===== مكتبة التقرير الشهري والرسوم البيانية (مشتركة بين البرامج) ===== */
+const MRLib = (function(){
+  const AR_MONTHS=['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
+  const COLORS=['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#6250d6','#e34948'];
+  const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const N=n=>(Math.round((+n||0)*100)/100).toLocaleString('en-US');
+  const monthName=ym=>AR_MONTHS[+ym.slice(5,7)-1]+' '+ym.slice(0,4);
+  const prevMonth=ym=>{let y=+ym.slice(0,4),m=+ym.slice(5,7)-1;if(!m){m=12;y--;}return y+'-'+String(m).padStart(2,'0');};
+  const lastDay=ym=>ym+'-'+String(new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate()).padStart(2,'0');
+  function monthsBack(ym,n){const a=[ym];while(a.length<n)a.unshift(prevMonth(a[0]));return a;}
+  function nowYM(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+  function longDate(){const d=new Date();return d.getDate()+' '+AR_MONTHS[d.getMonth()]+' '+d.getFullYear();}
+  function short(v){const a=Math.abs(v);if(a>=1e6)return (v/1e6).toLocaleString('en-US',{maximumFractionDigits:2})+' مليون';if(a>=1e4)return (v/1e3).toLocaleString('en-US',{maximumFractionDigits:0})+' ألف';return N(v);}
+
+  /* ---------- الرسوم البيانية (SVG) ---------- */
+  let tip;
+  function ensureTip(){ if(tip) return; tip=document.createElement('div'); tip.className='mr-tip'; document.body.appendChild(tip);
+    document.addEventListener('mouseover',ev=>{const t=ev.target.closest&&ev.target.closest('[data-tip]'); if(!t){tip.style.display='none';return;} tip.innerHTML=t.getAttribute('data-tip'); tip.style.display='block';});
+    document.addEventListener('mousemove',ev=>{ if(tip.style.display!=='block')return; const w=tip.offsetWidth; let x=ev.clientX-w/2; x=Math.max(6,Math.min(x,innerWidth-w-6)); tip.style.left=x+'px'; tip.style.top=(ev.clientY-tip.offsetHeight-14)+'px';});
+  }
+  // opts: {labels:[ym], series:[{name,color,values}], stacked, highlight:ym, money:true}
+  function barChart(o){
+    ensureTip();
+    const W=680,H=270,L=70,R=12,T=14,B=46, n=o.labels.length, S=o.series;
+    let max=0,min=0;
+    o.labels.forEach((_,i)=>{ if(o.stacked){let p=0,q=0;S.forEach(s=>{const v=s.values[i]||0;v>=0?p+=v:q+=v;});max=Math.max(max,p);min=Math.min(min,q);} else S.forEach(s=>{max=Math.max(max,s.values[i]||0);min=Math.min(min,s.values[i]||0);}); });
+    if(max===0&&min===0) max=1;
+    const step=nice((max-min)/4); max=Math.ceil(max/step)*step; min=Math.floor(min/step)*step;
+    const y=v=>T+(max-v)/(max-min)*(H-T-B), band=(W-L-R)/n;
+    const fv=o.money===false?(v=>N(v)):short;
+    let g='';
+    for(let v=min;v<=max+1e-9;v+=step){ g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="${v===0?'#9aa5b1':'#e6eaef'}" stroke-width="1"/><text x="${L-8}" y="${y(v)+4}" direction="rtl" text-anchor="start" font-size="11" fill="#677487">${E(fv(v))}</text>`; }
+    let bars='';
+    o.labels.forEach((ym,i)=>{
+      const x0=L+i*band, hl=o.highlight===ym;
+      const tipRows=S.map(s=>`<div><i style="background:${s.color}"></i>${E(s.name)}: <b>${N(s.values[i]||0)}</b></div>`).join('');
+      const tipHtml=`<b>${E(monthName(ym))}</b>${tipRows}`;
+      if(o.stacked){
+        const bw=Math.min(36,band*0.6), bx=x0+(band-bw)/2; let acc=0, segs=[];
+        S.forEach(s=>{const v=s.values[i]||0; if(v>0){segs.push([acc,acc+v,s.color]);acc+=v;}});
+        segs.forEach(([a,b,c],k)=>{const top=y(b),bot=y(a)-(k?2:0),h=Math.max(0,bot-top); bars+=`<rect x="${bx}" y="${top}" width="${bw}" height="${h}" rx="${k===segs.length-1?3:0}" fill="${c}"/>`;});
+      } else {
+        const gw=Math.min(36*S.length,band*0.7), bw=(gw-(S.length-1)*2)/S.length;
+        S.forEach((s,k)=>{const v=s.values[i]||0, bx=x0+(band-gw)/2+k*(bw+2), top=y(Math.max(v,0)), h=Math.abs(y(v)-y(0)); if(v) bars+=`<rect x="${bx}" y="${top}" width="${bw}" height="${Math.max(h,1)}" rx="3" fill="${s.color}"/>`;});
+      }
+      bars+=`<rect x="${x0}" y="${T}" width="${band}" height="${H-T-B}" fill="${hl?'rgba(13,79,139,.06)':'transparent'}" data-tip="${E(tipHtml)}"/>`;
+      const [mn,yr]=[AR_MONTHS[+ym.slice(5,7)-1],ym.slice(0,4)];
+      bars+=`<text x="${x0+band/2}" y="${H-B+16}" text-anchor="middle" font-size="${n>8?10:11}" fill="${hl?'#1d2733':'#677487'}" font-weight="${hl?700:400}">${E(mn)}</text><text x="${x0+band/2}" y="${H-B+30}" text-anchor="middle" font-size="10" fill="#8a96a6">${yr}</text>`;
+    });
+    const legend=S.length>1?`<div class="mr-legend">${S.map(s=>`<span><i style="background:${s.color}"></i>${E(s.name)}</span>`).join('')}</div>`:'';
+    const table=`<details class="mr-tbl"><summary>عرض الأرقام كجدول</summary><div class="tablewrap"><table><thead><tr><th>الشهر</th>${S.map(s=>`<th>${E(s.name)}</th>`).join('')}${S.length>1&&o.stacked?'<th>المجموع</th>':''}</tr></thead><tbody>${o.labels.map((ym,i)=>`<tr><td>${E(monthName(ym))}</td>${S.map(s=>`<td>${N(s.values[i]||0)}</td>`).join('')}${S.length>1&&o.stacked?`<td><b>${N(S.reduce((a,s)=>a+(s.values[i]||0),0))}</b></td>`:''}</tr>`).join('')}</tbody></table></div></details>`;
+    return `${legend}<svg viewBox="0 0 ${W} ${H}" class="mr-svg" direction="ltr" role="img">${g}${bars}</svg>${table}`;
+  }
+  function nice(r){ if(r<=0) return 1; const p=Math.pow(10,Math.floor(Math.log10(r))), f=r/p; return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p; }
+  // أشرطة أفقية لشهر واحد: items [{name,value,extra}]
+  function hBars(items,color,money){
+    ensureTip();
+    if(!items.length) return '<p class="hint">لا توجد بيانات</p>';
+    const max=Math.max(...items.map(i=>i.value),1);
+    return '<div class="mr-hbars">'+items.map(i=>`<div class="mr-hrow" data-tip="${E('<b>'+E(i.name)+'</b><div>'+(money===false?N(i.value):N(i.value))+(i.extra?' — '+E(i.extra):'')+'</div>')}"><span class="mr-hn">${E(i.name)}</span><span class="mr-hb"><span style="width:${i.value>0?Math.max(1,i.value/max*100):0}%;background:${color}"></span></span><span class="mr-hv">${money===false?N(i.value):short(i.value)}</span></div>`).join('')+'</div>';
+  }
+
+  /* ---------- التقرير: كتل مجردة → HTML للطباعة أو Word ---------- */
+  // blocks: {t:'title',text} {t:'sub',text} {t:'h',text} {t:'p',text} {t:'table',head:[],rows:[[]],foot:[],small:bool} {t:'sign',items:[]}
+  function toHTML(blocks,opt){
+    let h=`<div class="rp-doc">${opt.letterhead?'<div class="rp-lh"></div>':''}`;
+    blocks.forEach(b=>{
+      if(b.t==='title') h+=`<h1>${E(b.text)}</h1>`;
+      else if(b.t==='sub') h+=`<p class="rp-sub">${E(b.text)}</p>`;
+      else if(b.t==='h') h+=`<h2>${E(b.text)}</h2>`;
+      else if(b.t==='p') h+=`<p>${E(b.text)}</p>`;
+      else if(b.t==='table') h+=`<table class="${b.small?'sm':''}">${b.head?`<thead><tr>${b.head.map(c=>`<th>${E(c)}</th>`).join('')}</tr></thead>`:''}<tbody>${b.rows.map(r=>`<tr>${r.map((c,i)=>`<td${b.boldFirst&&i===0?' class="b"':''}>${E(c)}</td>`).join('')}</tr>`).join('')}</tbody>${b.foot?`<tfoot><tr>${b.foot.map(c=>`<td>${E(c)}</td>`).join('')}</tr></tfoot>`:''}</table>`;
+      else if(b.t==='sign') h+=`<div class="rp-sign">${b.items.map(s=>`<div>${E(s)}<br><br>..............................</div>`).join('')}</div>`;
+    });
+    return h+'</div>';
+  }
+  function printBlocks(blocks,opt){
+    let box=document.getElementById('rpPrint'); if(!box){box=document.createElement('div');box.id='rpPrint';document.body.appendChild(box);}
+    box.innerHTML=toHTML(blocks,opt);
+    document.body.classList.add('rp');
+    const done=()=>{document.body.classList.remove('rp');window.removeEventListener('afterprint',done);};
+    window.addEventListener('afterprint',done);
+    setTimeout(()=>{window.print(); setTimeout(done,1500);},50);
+  }
+  // --- docx ---
+  const X=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const F='<w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>';
+  function run(text,o={}){ const sz=o.sz||26; return `<w:r><w:rPr>${F}${o.b?'<w:b/><w:bCs/>':''}${o.color?`<w:color w:val="${o.color}"/>`:''}<w:sz w:val="${sz}"/><w:szCs w:val="${sz}"/><w:rtl/></w:rPr><w:t xml:space="preserve">${X(text)}</w:t></w:r>`; }
+  function para(text,o={}){ return `<w:p><w:pPr><w:bidi/><w:spacing w:before="${o.before||0}" w:after="${o.after??80}" w:line="276" w:lineRule="auto"/>${o.jc?`<w:jc w:val="${o.jc}"/>`:''}</w:pPr>${text===''?'':run(text,o)}</w:p>`; }
+  function cell(text,o){ return `<w:tc><w:tcPr>${o.shade?`<w:shd w:val="clear" w:color="auto" w:fill="${o.shade}"/>`:''}<w:tcMar><w:top w:w="40" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/></w:tcMar></w:tcPr><w:p><w:pPr><w:bidi/><w:spacing w:after="0"/></w:pPr>${run(text,o)}</w:p></w:tc>`; }
+  function tableX(b){
+    const sz=b.small?18:22, bd='<w:tblBorders>'+['top','left','bottom','right','insideH','insideV'].map(s=>`<w:${s} w:val="single" w:sz="4" w:space="0" w:color="999999"/>`).join('')+'</w:tblBorders>';
+    let x=`<w:tbl><w:tblPr><w:bidiVisual/><w:tblW w:w="5000" w:type="pct"/>${bd}<w:tblLayout w:type="autofit"/></w:tblPr>`;
+    if(b.head) x+=`<w:tr><w:trPr><w:tblHeader/></w:trPr>${b.head.map(c=>cell(c,{b:1,sz,shade:'E8EDF3'})).join('')}</w:tr>`;
+    b.rows.forEach(r=>x+=`<w:tr><w:trPr><w:cantSplit/></w:trPr>${r.map((c,i)=>cell(c,{sz,b:b.boldFirst&&i===0})).join('')}</w:tr>`);
+    if(b.foot) x+=`<w:tr>${b.foot.map(c=>cell(c,{b:1,sz,shade:'F4F6F9'})).join('')}</w:tr>`;
+    return x+'</w:tbl>'+para('',{after:60});
+  }
+  function docxXML(blocks,opt){
+    let body='';
+    if(opt.letterhead) for(let i=0;i<4;i++) body+=para('',{after:0});
+    blocks.forEach(b=>{
+      if(b.t==='title') body+=para(b.text,{b:1,sz:32,jc:'center',after:60});
+      else if(b.t==='sub') body+=para(b.text,{jc:'center',sz:24,color:'444444',after:200});
+      else if(b.t==='h') body+=para(b.text,{b:1,sz:28,before:160,after:80,color:'0D4F8B'});
+      else if(b.t==='p') body+=para(b.text,{});
+      else if(b.t==='table') body+=tableX(b);
+      else if(b.t==='sign'){ body+=para('',{after:240}); const half=b.items.map(s=>s+':   ..............................').join('          '); body+=para(half,{b:1,jc:'center'}); }
+    });
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1000" w:right="1000" w:bottom="1000" w:left="1000" w:header="500" w:footer="500" w:gutter="0"/><w:bidi/></w:sectPr></w:body></w:document>`;
+  }
+  const STYLES=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr>${F}<w:sz w:val="26"/><w:szCs w:val="26"/><w:lang w:val="en-US" w:bidi="ar-IQ"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:bidi/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style></w:styles>`;
+  const CT=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`;
+  const RELS=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+  const DRELS=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+  let crcT; function crc32(u){ if(!crcT){crcT=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;crcT[n]=c>>>0;}} let c=0xFFFFFFFF; for(let i=0;i<u.length;i++)c=crcT[(c^u[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+  function zip(files){ // files: [[name, string]]
+    const enc=new TextEncoder(), parts=[], cen=[]; let off=0;
+    files.forEach(([name,str])=>{
+      const nm=enc.encode(name), d=enc.encode(str), crc=crc32(d), h=new DataView(new ArrayBuffer(30));
+      h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,0,true);h.setUint16(12,0x21,true);
+      h.setUint32(14,crc,true);h.setUint32(18,d.length,true);h.setUint32(22,d.length,true);h.setUint16(26,nm.length,true);h.setUint16(28,0,true);
+      parts.push(new Uint8Array(h.buffer),nm,d);
+      const c=new DataView(new ArrayBuffer(46));
+      c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,0,true);c.setUint16(14,0x21,true);
+      c.setUint32(16,crc,true);c.setUint32(20,d.length,true);c.setUint32(24,d.length,true);c.setUint16(28,nm.length,true);c.setUint32(42,off,true);
+      cen.push(new Uint8Array(c.buffer),nm); off+=30+nm.length+d.length;
+    });
+    const cs=cen.reduce((a,u)=>a+u.length,0), e=new DataView(new ArrayBuffer(22));
+    e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+    return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+  }
+  function docxBlob(blocks,opt){ return zip([['[Content_Types].xml',CT],['_rels/.rels',RELS],['word/_rels/document.xml.rels',DRELS],['word/styles.xml',STYLES],['word/document.xml',docxXML(blocks,opt)]]); }
+  function saveDocx(blocks,opt,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(docxBlob(blocks,opt)); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+
+  function kpi(label,val,prev,money,goodUp){
+    let d='';
+    if(prev!=null){ const diff=val-prev; if(prev||val){ const up=diff>0, same=diff===0; const pct=prev?Math.round(diff/Math.abs(prev)*100):null;
+      const cls=same?'':((up===(goodUp!==false))?'up':'down');
+      d=`<div class="mr-d ${cls}">${same?'= نفس الشهر الماضي':(up?'▲ ':'▼ ')+(money===false?N(Math.abs(diff)):short(Math.abs(diff)))+(pct!=null?` (${Math.abs(pct)}%)`:'')+' عن الشهر الماضي'}</div>`; } }
+    return `<div class="stat"><div class="k">${E(label)}</div><div class="v">${money===false?N(val):N(val)}</div>${d}</div>`;
+  }
+  return {zip,AR_MONTHS,COLORS,E,N,monthName,prevMonth,lastDay,monthsBack,nowYM,longDate,short,barChart,hBars,printBlocks,saveDocx,docxBlob,kpi};
+})();
+
+const MR_APP={examCompare:true,examTitle:'نوع الفحص',examLabel:e=>e.exam||'—',dyeLabel:e=>e.contrast?'مع صبغة':'بدون',isContrast:e=>!!e.contrast,
+ partnerShares:(p,S)=>{const ps=S.partners||[],n=ps.length||1;return ps.map(x=>({name:x,label:'1/'+n,amt:p/n}));}};
+/* ===== التقرير الشهري والرسوم البيانية — برامج الفروع (تعتمد على MRLib و MR_APP) ===== */
+(function(){
+  const L=MRLib, $=id=>document.getElementById(id), N=L.N;
+  const sum=(a,f)=>a.reduce((s,x)=>s+(+f(x)||0),0);
+  function months(){ const s=new Set(); db.entries.forEach(e=>e.date&&s.add(e.date.slice(0,7))); db.expenses.forEach(x=>x.date&&s.add(x.date.slice(0,7))); s.add(L.nowYM()); return [...s].sort().reverse(); }
+  function stats(ym){
+    const E=db.entries.filter(e=>(e.date||'').startsWith(ym)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+    const X=db.expenses.filter(x=>(x.date||'').startsWith(ym)).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:0);
+    const income=sum(E,e=>e.fee), docs=sum(E,e=>e.docFee), other=sum(X,x=>x.amount), net=income-docs-other;
+    const S=db.settings||{}, adm=S.deductAdmin?income*(+S.adminPct||0)/100:0, profit=net-adm;
+    return {ym,E,X,income,docs,other,net,adm,profit,shares:MR_APP.partnerShares(profit,S),S};
+  }
+  function group(E,key){ const g={}; E.forEach(e=>{const k=key(e)||'غير محدد'; g[k]=g[k]||{name:k,n:0,c:0,fee:0,doc:0}; g[k].n++; if(MR_APP.isContrast(e))g[k].c++; g[k].fee+=+e.fee||0; g[k].doc+=+e.docFee||0;}); return Object.values(g).sort((a,b)=>b.n-a.n||b.fee-a.fee); }
+  function examCompare(ym){ const cur=group(stats(ym).E,MR_APP.examLabel), prev=group(stats(L.prevMonth(ym)).E,MR_APP.examLabel);
+    const m={}; cur.forEach(g=>m[g.name]={name:g.name,a:0,af:0,b:g.n,bf:g.fee}); prev.forEach(g=>{ m[g.name]=m[g.name]||{name:g.name,a:0,af:0,b:0,bf:0}; m[g.name].a=g.n; m[g.name].af=g.fee; });
+    return Object.values(m).sort((x,y)=>y.b-x.b||y.a-x.a); }
+  const sg=d=>'\u2066'+(d>0?'+'+d:String(d))+'\u2069';
+  const doctorsOf=list=>{ const s=[...CFG.doctors]; list.forEach(e=>{ if(e.doctor&&!s.includes(e.doctor)) s.push(e.doctor); }); return s; };
+
+  function blocks(ym,withPatients){
+    const s=stats(ym), B=[];
+    B.push({t:'title',text:'التقرير الشهري — حسابات '+CFG.branch});
+    B.push({t:'sub',text:'شهر '+L.monthName(ym)+'   ·   من '+ym+'-01 إلى '+L.lastDay(ym)+'   ·   تاريخ الإصدار: '+L.longDate()});
+    B.push({t:'h',text:'الملخص المالي'});
+    const sumRows=[['عدد الفحوصات',String(s.E.length)],['مجموع المدخلات (أجور الفحوصات)',N(s.income)],['أجور الأطباء الفاحصين',N(s.docs)],['المصاريف اليومية للفرع',N(s.other)],['مجموع المصاريف الكاملة',N(s.docs+s.other)],['الصافي (المدخلات − المصاريف)',N(s.net)]];
+    if(s.S.deductAdmin) sumRows.push(['حصة الإدارة ('+s.S.adminPct+'% من المدخلات)',N(s.adm)]);
+    sumRows.push(['صافي الأرباح للتوزيع',N(s.profit)]);
+    B.push({t:'table',rows:sumRows,boldFirst:true});
+    B.push({t:'h',text:'توزيع صافي الأرباح على المساهمين'});
+    B.push({t:'table',head:['المساهم','النسبة','الحصة'],rows:s.shares.map(p=>[p.name,p.label,N(p.amt)]),foot:['المجموع','',N(sum(s.shares,p=>p.amt))]});
+    B.push({t:'h',text:'حسب الطبيب الفاحص (حصص الأطباء)'});
+    const gd=group(s.E,e=>e.doctor);
+    B.push({t:'table',head:['الطبيب الفاحص','عدد الفحوصات','بدون صبغة','مع صبغة','مجموع أجرة الفحص','أجور الطبيب (حصته)'],rows:gd.map(g=>[g.name,g.n,g.n-g.c,g.c,N(g.fee),N(g.doc)]),foot:['المجموع',s.E.length,s.E.length-sum(gd,g=>g.c),sum(gd,g=>g.c),N(s.income),N(s.docs)]});
+    B.push({t:'h',text:'حسب '+MR_APP.examTitle});
+    const ge=group(s.E,MR_APP.examLabel);
+    B.push({t:'table',head:[MR_APP.examTitle,'العدد','المبلغ'],rows:ge.map(g=>[g.name,g.n,N(g.fee)]),foot:['المجموع',s.E.length,N(s.income)]});
+    if(MR_APP.examCompare){ const cmp=examCompare(ym), pm=L.monthName(L.prevMonth(ym));
+    B.push({t:'h',text:'مقارنة '+MR_APP.examTitle+' مع '+pm});
+    B.push({t:'table',head:[MR_APP.examTitle,pm,L.monthName(ym),'الفرق'],rows:cmp.map(c=>[c.name,c.a,c.b,sg(c.b-c.a)]),foot:['المجموع',sum(cmp,c=>c.a),sum(cmp,c=>c.b),sg(sum(cmp,c=>c.b)-sum(cmp,c=>c.a))]}); }
+    B.push({t:'h',text:'حسب نوع الإرسال'});
+    const gt=group(s.E,e=>e.refType);
+    B.push({t:'table',head:['نوع الإرسال','العدد','المبلغ'],rows:gt.map(g=>[g.name,g.n,N(g.fee)])});
+    B.push({t:'h',text:'حسب الطبيب المرسل'});
+    const gr=group(s.E,e=>e.ref);
+    B.push({t:'table',head:['الطبيب المرسل','العدد','المبلغ'],rows:gr.map(g=>[g.name,g.n,N(g.fee)])});
+    B.push({t:'h',text:'الملخص اليومي'});
+    const days=[...new Set([...s.E.map(e=>e.date),...s.X.map(x=>x.date)])].sort();
+    B.push({t:'table',head:['التاريخ','الفحوصات','المدخلات','أجور الأطباء','المصاريف','الصافي'],rows:days.map(d=>{const e=s.E.filter(x=>x.date===d),x=s.X.filter(y=>y.date===d),i=sum(e,a=>a.fee),dc=sum(e,a=>a.docFee),o=sum(x,a=>a.amount);return [d,e.length,N(i),N(dc),N(o),N(i-dc-o)];}),foot:['المجموع',s.E.length,N(s.income),N(s.docs),N(s.other),N(s.net)]});
+    B.push({t:'h',text:'المصاريف اليومية للفرع'});
+    B.push(s.X.length?{t:'table',head:['ت','التاريخ','البيان','المبلغ'],rows:s.X.map((x,i)=>[i+1,x.date,x.desc,N(x.amount)]),foot:['','','المجموع',N(s.other)]}:{t:'p',text:'لا توجد مصاريف مسجلة في هذا الشهر.'});
+    if(withPatients){
+      B.push({t:'h',text:'قائمة الفحوصات'});
+      B.push({t:'table',small:true,head:['ت','التاريخ','اسم المريض',MR_APP.examTitle,'المرسل','نوع الإرسال','الطبيب الفاحص','الصبغة','المبلغ','أجور الطبيب'],
+        rows:s.E.map((e,i)=>[i+1,e.date,e.patient,MR_APP.examLabel(e),e.ref||'—',e.refType,e.doctor,MR_APP.dyeLabel(e),N(e.fee),e.noReport?'بدون تقرير':N(e.docFee)]),
+        foot:['','','المجموع ('+s.E.length+')','','','','','',N(s.income),N(s.docs)]});
+    }
+    B.push({t:'sign',items:['المحاسب','المدير']});
+    return B;
+  }
+
+  function fill(){
+    const sel=$('mrMonth'), cur=sel.value, ms=months();
+    sel.innerHTML=ms.map(m=>`<option value="${m}">${L.monthName(m)}${db.entries.some(e=>(e.date||'').startsWith(m))?'':' (لا توجد فحوصات)'}</option>`).join('');
+    if(cur&&ms.includes(cur)) sel.value=cur;
+    else { const withData=ms.find(m=>db.entries.some(e=>(e.date||'').startsWith(m))); const now=L.nowYM();
+      sel.value=db.entries.some(e=>(e.date||'').startsWith(now))?now:(withData||now); }
+  }
+  function refresh(){
+    if(!$('tab-monthly')||$('tab-monthly').classList.contains('hidden')) return;
+    fill();
+    const ym=$('mrMonth').value, s=stats(ym), p=stats(L.prevMonth(ym)), hasPrev=p.E.length||p.X.length;
+    $('mrKpi').innerHTML=[
+      L.kpi('عدد الفحوصات — '+L.monthName(ym),s.E.length,hasPrev?p.E.length:null,false),
+      L.kpi('المدخلات',s.income,hasPrev?p.income:null),
+      L.kpi('أجور الأطباء الفاحصين',s.docs,hasPrev?p.docs:null,true,false),
+      L.kpi('المصاريف اليومية',s.other,hasPrev?p.other:null,true,false),
+      L.kpi('الصافي',s.net,hasPrev?p.net:null),
+      L.kpi('صافي الأرباح للتوزيع',s.profit,hasPrev?p.profit:null),
+    ].join('');
+    const span=+$('mrSpan').value||6, ms=L.monthsBack(ym,span), st=ms.map(stats);
+    const docs=doctorsOf(st.flatMap(x=>x.E)), C=L.COLORS;
+    $('mrC1').innerHTML=L.barChart({labels:ms,highlight:ym,series:[{name:'المدخلات',color:C[0],values:st.map(x=>x.income)}]});
+    $('mrC2').innerHTML=L.barChart({labels:ms,highlight:ym,stacked:true,money:false,series:docs.map((d,i)=>({name:d,color:C[i%8],values:st.map(x=>x.E.filter(e=>e.doctor===d).length)}))});
+    $('mrC3').innerHTML=L.barChart({labels:ms,highlight:ym,stacked:true,series:docs.map((d,i)=>({name:d,color:C[i%8],values:st.map(x=>sum(x.E.filter(e=>e.doctor===d),e=>e.docFee))}))});
+    $('mrC4').innerHTML=L.barChart({labels:ms,highlight:ym,series:[{name:'صافي الأرباح للتوزيع',color:C[2],values:st.map(x=>x.profit)}]});
+    $('mrT5').textContent=MR_APP.examTitle+' — '+L.monthName(ym);
+    let ge=group(s.E,MR_APP.examLabel); if(ge.length>10){ const rest=ge.slice(9); ge=ge.slice(0,9).concat([{name:'أخرى',n:sum(rest,g=>g.n),fee:sum(rest,g=>g.fee)}]); }
+    $('mrC5').innerHTML=L.hBars(ge.map(g=>({name:g.name,value:g.n,extra:'المبلغ '+N(g.fee)})),C[0],false);
+    $('mrT6').textContent='الأطباء المرسلون — '+L.monthName(ym);
+    let gr=group(s.E,e=>e.ref); if(gr.length>10){ const rest=gr.slice(9); gr=gr.slice(0,9).concat([{name:'أخرى',n:sum(rest,g=>g.n),fee:sum(rest,g=>g.fee)}]); }
+    $('mrC6').innerHTML=L.hBars(gr.map(g=>({name:g.name,value:g.n,extra:'المبلغ '+N(g.fee)})),C[1],false);
+    const c7=$('mrC7').closest('.card'); c7.style.display=MR_APP.examCompare?'':'none';
+    if(MR_APP.examCompare){
+    const cmp=examCompare(ym), pm=L.monthName(L.prevMonth(ym)), mx=Math.max(1,...cmp.map(c=>Math.max(c.a,c.b)));
+    $('mrT7').textContent='مقارنة '+MR_APP.examTitle+': '+L.monthName(ym)+' مع '+pm;
+    const ta=sum(cmp,c=>c.a), tb=sum(cmp,c=>c.b);
+    $('mrC7').innerHTML=!cmp.length?'<p class="hint">لا توجد فحوصات في الشهرين.</p>':
+      `<div class="mr-legend"><span><i style="background:#b8c4d2"></i>${L.E(pm)}</span><span><i style="background:${C[0]}"></i>${L.E(L.monthName(ym))}</span></div><div class="mr-cmp">`+
+      cmp.map(c=>{const d=c.b-c.a;return `<div class="mr-crow"><div class="mr-hn">${L.E(c.name)}</div><div class="mr-cbars"><span style="width:${c.a/mx*100}%;background:#b8c4d2" title="${L.E(pm)}: ${c.a}"></span><span style="width:${c.b/mx*100}%;background:${C[0]}" title="${L.E(L.monthName(ym))}: ${c.b}"></span></div><div class="mr-cv">${c.a} ← ${c.b} <b class="${d>0?'up':d<0?'down':''}">(${sg(d)})</b></div></div>`;}).join('')+
+      `</div><details class="mr-tbl" open><summary>جدول المقارنة</summary><div class="tablewrap"><table><thead><tr><th>${L.E(MR_APP.examTitle)}</th><th>${L.E(pm)}</th><th>${L.E(L.monthName(ym))}</th><th>الفرق</th><th>مبلغ ${L.E(pm)}</th><th>مبلغ ${L.E(L.monthName(ym))}</th></tr></thead><tbody>`+
+      cmp.map(c=>`<tr><td>${L.E(c.name)}</td><td>${c.a}</td><td>${c.b}</td><td>${sg(c.b-c.a)}</td><td>${N(c.af)}</td><td>${N(c.bf)}</td></tr>`).join('')+
+      `</tbody><tfoot><tr><td>المجموع</td><td>${ta}</td><td>${tb}</td><td>${sg(tb-ta)}</td><td>${N(sum(cmp,c=>c.af))}</td><td>${N(sum(cmp,c=>c.bf))}</td></tr></tfoot></table></div></details>`;
+    }
+  }
+  const opt=()=>({letterhead:$('mrLetter').checked});
+  $('mrWord').onclick=()=>{ const ym=$('mrMonth').value; L.saveDocx(blocks(ym,$('mrPatients').checked),opt(),'تقرير-'+CFG.fileTag+'-'+ym+'.docx'); };
+  $('mrPdf').onclick=()=>{ const ym=$('mrMonth').value; L.printBlocks(blocks(ym,$('mrPatients').checked),opt()); };
+  ['mrMonth','mrSpan'].forEach(id=>$(id).onchange=refresh);
+  document.querySelectorAll('nav button[data-tab]').forEach(b=>b.addEventListener('click',()=>setTimeout(refresh,0)));
+  if(typeof render==='function'){ const _r=render; render=function(){ _r.apply(this,arguments); refresh(); }; }
+  window.MR={refresh,blocks,stats};
+})();
+
+</script>
+<script>
+/* ===== سحب ملف Excel لشهر كامل (كل المرضى وبياناتهم + المصاريف + ملخص) ===== */
+(function(){
+  const L=MRLib;
+  const X=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const col=i=>{let s='';i++;while(i){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=(i-m-1)/26|0;}return s;};
+  // st: 0 عادي، 1 عنوان، 2 رقم، 3 مجموع نص، 4 مجموع رقم، 5 عنوان كبير
+  function cell(v,r,c,st){ const ref=col(c)+r;
+    if(v&&typeof v==='object'&&v.f) return `<c r="${ref}" s="${st||4}"><f>${X(v.f)}</f><v>${+v.v||0}</v></c>`;
+    if(typeof v==='number') return `<c r="${ref}" s="${st||2}"><v>${v}</v></c>`;
+    if(v===''||v==null) return st?`<c r="${ref}" s="${st}"/>`:'';
+    return `<c r="${ref}" t="inlineStr" s="${st||0}"><is><t xml:space="preserve">${X(v)}</t></is></c>`; }
+  function sheet(rows,widths){ // rows: [[cells], style]
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
+      '<sheetViews><sheetView workbookViewId="0" rightToLeft="1"><pane ySplit="2" topLeftCell="A3" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>'+
+      '<cols>'+widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')+'</cols><sheetData>'+
+      rows.map((rw,ri)=>`<row r="${ri+1}">`+rw[0].map((v,ci)=>cell(v,ri+1,ci,typeof rw[1]==='function'?rw[1](v,ci):rw[1])).join('')+'</row>').join('')+
+      '</sheetData></worksheet>'; }
+  const STY='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+    '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>'+
+    '<fonts count="3"><font><sz val="12"/><name val="Arial"/></font><font><b/><sz val="12"/><name val="Arial"/></font><font><b/><sz val="14"/><color rgb="FF0E6B5C"/><name val="Arial"/></font></fonts>'+
+    '<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDEFEA"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4F6F9"/></patternFill></fill></fills>'+
+    '<borders count="2"><border/><border><left style="thin"><color rgb="FFBBBBBB"/></left><right style="thin"><color rgb="FFBBBBBB"/></right><top style="thin"><color rgb="FFBBBBBB"/></top><bottom style="thin"><color rgb="FFBBBBBB"/></bottom></border></borders>'+
+    '<cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="6">'+
+    '<xf borderId="1" applyBorder="1"/>'+
+    '<xf fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"><alignment horizontal="center"/></xf>'+
+    '<xf numFmtId="164" borderId="1" applyNumberFormat="1" applyBorder="1"/>'+
+    '<xf fontId="1" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>'+
+    '<xf numFmtId="164" fontId="1" fillId="3" borderId="1" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/>'+
+    '<xf fontId="2" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+  function build(ym){
+    const s=MR.stats(ym), E=s.E, Xp=s.X, title=CFG.branch+' — '+L.monthName(ym), sheets=[];
+    const H=['ت','التاريخ','اسم المريض','نوع الفحص','المبلغ','الطبيب المرسل','نوع الإرسال','الطبيب الفاحص (الاخصائي)','الصبغة','مبلغ التقرير','ملاحظات'];
+    const n=E.length, last=n+2;
+    sheets.push(['المرضى',sheet([[['مرضى '+title],5],[H,1],
+      ...E.map((e,i)=>[[i+1,e.date,e.patient||'',e.exam||'',+e.fee||0,e.ref||'',e.refType||'',e.doctor||'',e.contrast?'مع صبغة':'بدون',e.noReport?0:(+e.docFee||0),e.noReport?'بدون تقرير':''],(v,c)=>typeof v==='number'?2:0]),
+      [['','المجموع',n+' مريض','',{f:`SUM(E3:E${last})`,v:s.income},'','','','',{f:`SUM(J3:J${last})`,v:s.docs},''],(v,c)=>c===4||c===9?4:3]],
+      [5,12,26,14,13,18,12,22,11,13,13])]);
+    const m=Xp.length, xl=m+2;
+    sheets.push(['المصاريف',sheet([[['مصاريف '+title],5],[['ت','التاريخ','البيان','المبلغ'],1],
+      ...Xp.map((x,i)=>[[i+1,x.date,x.desc||'',+x.amount||0],(v)=>typeof v==='number'?2:0]),
+      [['','المجموع','',{f:`SUM(D3:D${xl})`,v:s.other}],(v,c)=>c===3?4:3]],[5,12,30,14])]);
+    const sum=[[['ملخص '+title],5],[['البند','القيمة'],1],
+      [['عدد المرضى',n],0],[['منهم مع صبغة',E.filter(e=>e.contrast).length],0],
+      [['مجموع المدخلات (أجور الفحوصات)',s.income],0],[['مجموع أجور الأطباء الفاحصين',s.docs],0],[['مجموع المصاريف',s.other],0]];
+    if(can('profit')){ sum.push([['الصافي (المدخلات − المصاريف الكاملة)',s.net],0]);
+      if(s.S.deductAdmin) sum.push([['حصة الإدارة ('+s.S.adminPct+'%)',s.adm],0]);
+      sum.push([['صافي الأرباح للتوزيع',s.profit],0]); s.shares.forEach(p=>sum.push([['حصة '+p.name+' ('+p.label+')',p.amt],0])); }
+    const g={}; E.forEach(e=>{const k=e.doctor||'—';g[k]=g[k]||[0,0];g[k][0]++;g[k][1]+=e.noReport?0:(+e.docFee||0);});
+    sum.push([[''],0],[['الطبيب الفاحص','عدد الفحوصات','أجور التقارير'],1],...Object.keys(g).map(k=>[[k,g[k][0],g[k][1]],0]));
+    const t={}; E.forEach(e=>{const k=e.exam||'—';t[k]=t[k]||[0,0];t[k][0]++;t[k][1]+=+e.fee||0;});
+    sum.push([[''],0],[['نوع الفحص','العدد','المبلغ'],1],...Object.keys(t).sort((a,b)=>t[b][0]-t[a][0]).map(k=>[[k,t[k][0],t[k][1]],0]));
+    sheets.push(['الملخص',sheet(sum.map(r=>[r[0],r[1]||((v)=>typeof v==='number'?2:0)]),[34,16,16])]);
+    const files=[['[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'+sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'</Types>'],
+      ['_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>'+sheets.map((x,i)=>`<sheet name="${X(x[0])}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+`<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+      ['xl/styles.xml',STY], ...sheets.map((x,i)=>[`xl/worksheets/sheet${i+1}.xml`,x[1]])];
+    return new Blob([L.zip(files)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  }
+  function download(ym){ const a=document.createElement('a'); a.href=URL.createObjectURL(build(ym)); a.download='رنين-الغزالية-'+ym+'.xlsx'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); }
+  function fillMonths(){ const sel=document.getElementById('xlMonth'), cur=sel.value; const ms=new Set([L.nowYM()]); db.entries.forEach(e=>e.date&&ms.add(e.date.slice(0,7))); db.expenses.forEach(x=>x.date&&ms.add(x.date.slice(0,7)));
+    const l=[...ms].sort().reverse(); sel.innerHTML=l.map(m=>`<option value="${m}">${L.monthName(m)}</option>`).join(''); if(l.includes(cur)) sel.value=cur; }
+  document.getElementById('xlBtn').onclick=()=>download(document.getElementById('xlMonth').value);
+  document.getElementById('mrXlsx').onclick=()=>download(document.getElementById('mrMonth').value);
+  const _r=render; render=function(){ _r.apply(this,arguments); fillMonths(); }; fillMonths();
+  window.MRXLSX={build};
+})();
+</script>
+</body>
+</html>
