@@ -1,0 +1,25 @@
+rules_version = '2';
+// قواعد حماية بيانات عيادة السونار.
+// غيّر DOCTOR_EMAIL إلى إيميل دخول الطبيب قبل النشر.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function staffDoc() { return /databases/$(database)/documents/staff/$(request.auth.uid); }
+    function isStaff() { return signedIn() && exists(staffDoc()); }
+    function isDoctor() { return isStaff() && get(staffDoc()).data.role == 'doc'; }
+
+    match /staff/{uid} {
+      allow read: if isStaff() && (uid == request.auth.uid || isDoctor());
+      // أول دخول للطبيب فقط بإيميله، وبعدها الطبيب يضيف السكرتيرات
+      allow create: if (signedIn() && uid == request.auth.uid
+                        && request.auth.token.email == 'DOCTOR_EMAIL'
+                        && request.resource.data.role == 'doc')
+                    || (isDoctor() && request.resource.data.role == 'sec');
+      allow update, delete: if isDoctor() && resource.data.role != 'doc';
+    }
+    match /patients/{id} { allow read, write: if isStaff(); }
+    match /visits/{id}   { allow read, write: if isStaff(); }
+    match /settings/{id} { allow read: if isStaff(); allow write: if isDoctor(); }
+    match /expenses/{id} { allow read, write: if isDoctor(); }
+  }
+}
