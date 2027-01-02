@@ -163,11 +163,19 @@ header{padding-top:max(14px,env(safe-area-inset-top))!important}
 
 <div class="card">
   <div class="bar" style="justify-content:space-between">
-    <h2 style="margin:0">قائمة الطبيب</h2>
-    <div class="bar"><input type="date" id="qDay" style="width:auto">
-    <select id="qFilter" style="width:auto"><option value="todo">بانتظار التقرير</option><option value="all">الكل</option></select></div>
+    <h2 style="margin:0">مرضى اليوم <span class="mut" id="qToday" style="font-size:14px"></span></h2>
+    <input type="date" id="qDay" hidden>
   </div>
-  <div class="bar mut" style="margin:8px 0;font-size:13px"><span class="badge" style="background:#1565c0;color:#fff">أول مرة</span><span class="badge" style="background:#1b5e20;color:#fff">فاحص سابقاً</span><span class="badge" style="background:#c62828;color:#fff">مجاني</span></div><div class="scroll"><table class="stack" id="qTable"></table></div>
+  <div class="flag" id="fdBar" style="display:block;margin-top:10px">
+    <div class="bar" style="justify-content:space-between"><span>📁 مجلد التقارير: <b id="fdName">غير مربوط</b></span>
+    <span class="bar"><button class="btn lite sm" id="fdLink">ربط مجلد</button><button class="btn sm" id="fdScan" hidden>سحب التقارير الآن</button></span></div>
+    <div class="mut" id="fdMsg" style="font-size:13px;margin-top:4px">اربط المجلد اللي تحفظ بيه تقارير Word، وكل تقرير جديد ينضاف لمريضه تلقائياً ويصير «منجز».</div>
+    <button class="btn sm" id="fdReview" hidden style="margin-top:6px"></button>
+  </div>
+  <div class="bar mut" style="margin:8px 0;font-size:13px"><span class="badge" style="background:#1565c0;color:#fff">أول مرة</span><span class="badge" style="background:#1b5e20;color:#fff">فاحص سابقاً</span><span class="badge" style="background:#c62828;color:#fff">مجاني</span></div><h3 style="margin:14px 0 6px">⏳ في الانتظار <span class="badge b-norep" id="qWaitN">0</span></h3>
+  <div class="scroll"><table class="stack" id="qTable"></table></div>
+  <h3 style="margin:18px 0 6px">✅ منجز <span class="badge b-rep" id="qDoneN">0</span></h3>
+  <div class="scroll"><table class="stack" id="qDone"></table></div>
 </div>
 </section>
 
@@ -540,11 +548,13 @@ $('eSave').onclick=async()=>{const v=S.visits[edV];if(!v)return;const name=$('eN
   $('edDlg').classList.remove('on');toast('تم التعديل')};
 
 /* ---------- الطبيب: القائمة ---------- */
-function renderQueue(){const d=$('qDay').value||today(),f=$('qFilter').value;let r=dayRows(d);if(f==='todo')r=r.filter(v=>!v.done);
-  $('qTable').innerHTML=r.length?`<thead><tr><th>ت</th><th>الاسم</th><th>العمر</th><th>الفحص</th><th>ملاحظة</th><th>سابقاً</th><th></th></tr></thead><tbody>`+r.map((v,i)=>{const p=S.patients[v.pid]||{};const n=visitsOf(v.pid).filter(x=>x.id!==v.id).length;
-   return`<tr class="${isFree(v)?'free':n?'ret':'newp'}"><td>${i+1}</td><td><b>${esc(v.name)}</b>${freeB(v)}${clB(v)}</td><td>${esc(p.age||'')}</td><td>${esc(v.exam)}</td><td>${esc(v.note||'')}</td><td>${n?`<span class="badge b-old">${n} فحص</span>`:'<span class="badge b-new">جديد</span>'}</td><td><button class="btn sm" data-v="${esc(v.id)}">${v.done?'عرض التقرير':'كتابة التقرير'}</button></td></tr>`}).join('')+'</tbody>':`<tr><td class="empty">${f==='todo'?'لا يوجد مرضى بانتظار التقرير':'لا يوجد مرضى في هذا اليوم'}</td></tr>`;
+function renderQueue(){fdUI();if($('qDay').value!==today())$('qDay').value=today();const d=today();const all=dayRows(d);$('qToday').textContent=fmtDate(d);
+  const W=all.filter(v=>!v.done),D=all.filter(v=>v.done);$('qWaitN').textContent=W.length;$('qDoneN').textContent=D.length;
+  $('qTable').innerHTML=qRows(W,'لا يوجد مرضى بالانتظار');$('qDone').innerHTML=qRows(D,'لا يوجد منجز بعد');}
+function qRows(r,empty){return r.length?`<thead><tr><th>ت</th><th>الاسم</th><th>العمر</th><th>الفحص</th><th>ملاحظة</th><th>سابقاً</th><th></th></tr></thead><tbody>`+r.map((v,i)=>{const p=S.patients[v.pid]||{};const n=visitsOf(v.pid).filter(x=>x.id!==v.id).length;
+   return`<tr class="${isFree(v)?'free':n?'ret':'newp'}"><td>${i+1}</td><td><b>${esc(v.name)}</b>${freeB(v)}${clB(v)}</td><td>${esc(p.age||'')}</td><td>${esc(v.exam)}</td><td>${esc(v.note||'')}</td><td>${n?`<span class="badge b-old">${n} فحص</span>`:'<span class="badge b-new">جديد</span>'}</td><td><button class="btn sm" data-v="${esc(v.id)}">${v.done?'عرض التقرير':'كتابة التقرير'}</button></td></tr>`}).join('')+'</tbody>':`<tr><td class="empty">${empty}</td></tr>`;
 }
-$('qDay').onchange=$('qFilter').onchange=renderQueue;
+$('qDone').onclick=e=>{const b=e.target.closest('[data-v]');if(b)openReport(b.dataset.v)};
 $('qTable').onclick=e=>{const b=e.target.closest('[data-v]');if(b)openReport(b.dataset.v)};
 
 /* ---------- الأرشيف ---------- */
@@ -574,6 +584,8 @@ $('aDetail').onclick=async e=>{const t=e.target;
 };
 
 /* ---------- قراءة تقرير Word ---------- */
+const STOPW=['report','تقرير','سونار','us','doppler','دوبلر','ultrasound','final','copy','نسخة'];
+const baseName=n=>n.replace(/\.docx$/i,'').replace(/[_\-.()]+/g,' ').replace(/[0-9٠-٩]+/g,' ').split(/\s+/).filter(w=>w&&!STOPW.includes(w.toLowerCase())).join(' ');
 const RI=(()=>{const AR_MONTHS = ['كانون الثاني','شباط','آذار','نيسان','أيار','حزيران','تموز','آب','أيلول','تشرين الأول','تشرين الثاني','كانون الأول'];
 function norm(s) {
   return String(s || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
@@ -642,7 +654,7 @@ $('impBtn').onclick=()=>{$('impFile').value='';$('impFile').click()};
 $('impFile').onchange=()=>{impQ=[...$('impFile').files];impNext()};
 async function impNext(){const f=impQ.shift();if(!f){$('impDlg').classList.remove('on');return}
   try{impR=RI.parseReport(RI.docxLines(await RI.unzipEntry(await f.arrayBuffer(),'word/document.xml')))}catch(e){toast('تعذّرت قراءة '+f.name+': '+e.message);return impNext()}
-  impR.file=f.name;const nm=impR.name||f.name.replace(/\.docx$/i,'').replace(/[_\-]+/g,' ');impR.name=nm;
+  impR.file=f.name;const nm=impR.name||baseName(f.name);impR.name=nm;
   let c=findPatients(nm);if(!c.length){const w=norm(nm).split(' ').filter(x=>x.length>2);c=Object.values(S.patients).filter(inClinic).filter(p=>w.length&&w.filter(x=>norm(p.name).includes(x)).length>=Math.min(2,w.length))}
   c=c.slice(0,15);const pre=c.length===1?c[0].id:(selPid&&c.some(p=>p.id===selPid)?selPid:(c[0]?.id||''));
   $('impInfo').innerHTML=`الملف: <b dir="ltr">${esc(f.name)}</b> — الاسم في التقرير: <b>${esc(nm)}</b>${impR.date?' — التاريخ: '+fmtDate(impR.date):''}${impQ.length?` <span class="badge b-cl">باقي ${impQ.length}</span>`:''}${c.length>1?'<br><b style="color:#b3261e">يوجد أكثر من مريض بهذا الاسم، تأكد من الاختيار.</b>':''}${!c.length?'<br><b style="color:#b3261e">ما لكيت مريض بهذا الاسم، اختار من القائمة أو سجّله كمريض جديد.</b>':''}`;
@@ -665,6 +677,42 @@ $('impSave').onclick=async()=>{let pid=$('impPat').value;const find=$('impFind')
     Object.assign(v,{find,imp,done:true,src:impR.file});await put('visits',v)}
   else await put('visits',{id:uid(),ext:true,clinic:p.clinic||effClinic()||'',pid,name:p.name,date:$('impDate').value||today(),exam:$('impExam').value.trim()||'تقرير',price:0,ref:impR.referrer||'',by:'',note:'',old:false,find,imp,follow:'',done:true,src:impR.file,created:Date.now()});
   selPid=pid;toast('تم حفظ التقرير في ملف '+p.name);renderArchive();impNext()};
+
+/* ---------- مجلد التقارير على الحاسبة ---------- */
+const FD={h:null,busy:false,review:[]};
+const fdOK='showDirectoryPicker' in window;
+function fdDB(){return new Promise((res,rej)=>{const r=indexedDB.open('sonar_folder',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function fdGet(){try{const db=await fdDB();return await new Promise(res=>{const q=db.transaction('h').objectStore('h').get('dir');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}}
+async function fdPut(h){try{const db=await fdDB();db.transaction('h','readwrite').objectStore('h').put(h,'dir')}catch(e){}}
+const fdSeen=()=>{try{return JSON.parse(LS.get(KEY+'_seen')||'{}')}catch(e){return{}}};
+function fdUI(msg){$('fdBar').style.display=role==='doc'?'block':'none';if(!fdOK){$('fdLink').hidden=true;$('fdMsg').textContent='ربط المجلد يشتغل على Chrome أو Edge في الحاسبة. بالتلفون استعمل زر «إضافة تقرير Word» بالأرشيف.';return}
+  $('fdName').textContent=FD.h?FD.h.name:'غير مربوط';$('fdLink').textContent=FD.h?'تغيير المجلد':'ربط مجلد';$('fdScan').hidden=!FD.h;if(msg)$('fdMsg').textContent=msg;
+  $('fdReview').hidden=!FD.review.length;$('fdReview').textContent=FD.review.length+' تقرير يحتاج تأكيد المريض — افتح';}
+
+async function* fdFiles(dir,depth){for await(const [n,h] of dir.entries()){if(h.kind==='file'&&/\.docx$/i.test(n)&&!n.startsWith('~$'))yield h;else if(h.kind==='directory'&&depth<2)yield* fdFiles(h,depth+1)}}
+async function fdScan(ask){if(!FD.h||FD.busy||role!=='doc')return;FD.busy=true;
+  try{let pm=await FD.h.queryPermission({mode:'read'});if(pm!=='granted'&&ask)pm=await FD.h.requestPermission({mode:'read'});
+    if(pm!=='granted'){fdUI('اضغط «سحب التقارير الآن» حتى تسمح للبرنامج يقرأ المجلد.');return}
+    const seen=fdSeen(),t=today(),start=new Date(t+'T00:00:00').getTime();let got=0,add=[];
+    const wait=Object.values(S.visits).filter(v=>v.date===t&&!v.ext&&!v.done);
+    for await(const fh of fdFiles(FD.h,0)){const f=await fh.getFile();const k=f.name+'|'+f.lastModified+'|'+f.size;if(seen[k])continue;
+      let r;try{r=RI.parseReport(RI.docxLines(await RI.unzipEntry(await f.arrayBuffer(),'word/document.xml')))}catch(e){seen[k]=1;continue}
+      const nm=norm(r.name||baseName(f.name));const fresh=f.lastModified>=start;
+      let m=wait.filter(v=>norm(v.name)===nm);
+      if(m.length!==1&&nm){const w=nm.split(' ').filter(x=>x.length>2);const f2=wait.filter(v=>w.length>=2&&w.filter(x=>norm(v.name).includes(x)).length>=Math.min(3,w.length));if(m.length===0&&f2.length===1&&fresh)m=f2}
+      if(m.length===1&&(!r.date||r.date===t)&&(fresh||r.date===t)){const v=Object.assign({},S.visits[m[0].id],{find:r.findings||'',imp:r.impression||'',done:true,src:f.name});await put('visits',v);wait.splice(wait.indexOf(m[0]),1);got++;seen[k]=1}
+      else{seen[k]=1;if(fresh)add.push(f)}}
+    LS.set(KEY+'_seen',JSON.stringify(seen));FD.review.push(...add);
+    fdUI((got?`✔ انضاف ${got} تقرير وتحوّل للمنجز. `:'')+'آخر فحص للمجلد: '+new Date().toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'})+(add.length?` — ${add.length} تقرير ما عرفت مريضه.`:''));
+    if(got)toast('انضاف '+got+' تقرير من المجلد')}
+  catch(e){fdUI('تعذّر قراءة المجلد: '+e.message)}finally{FD.busy=false}}
+$('fdLink').onclick=async()=>{try{const h=await window.showDirectoryPicker({id:'sonar-reports',mode:'read'});FD.h=h;await fdPut(h);
+  if(!LS.get(KEY+'_seenInit')){/* أول ربط: التقارير القديمة تُعلَّم مقروءة، ويُسحب تقرير اليوم فقط */LS.set(KEY+'_seenInit','1')}
+  fdUI('تم ربط المجلد.');fdScan(true)}catch(e){if(e.name!=='AbortError')toast('تعذّر: '+e.message)}};
+$('fdScan').onclick=()=>fdScan(true);
+$('fdReview').onclick=()=>{impQ=FD.review.splice(0);fdUI();impNext()};
+if(fdOK)fdGet().then(h=>{if(h){FD.h=h;fdUI();fdScan(false)}});
+setInterval(()=>{if(FD.h&&role==='doc'&&!document.hidden)fdScan(false)},60000);
 
 /* ---------- التقرير ---------- */
 let curV=null;
@@ -814,11 +862,13 @@ let localCopy=null;
 $('bPush').onclick=async()=>{if(!localCopy)return;if(await ask('رفع '+Object.keys(localCopy.visits).length+' فحص من هذا الجهاز إلى البيانات المشتركة؟')){await mergeIn(localCopy);$('bPush').hidden=true;toast('تم الرفع')}};
 
 /* ---------- الإصدارات ---------- */
-const VERSION='2.2 — تطبيق';
+const VERSION='2.3 — تطبيق';
 const CHANGES=[
+ ['2.3','مرضى اليوم: في الانتظار ومنجز، وسحب تقارير Word من مجلد بالحاسبة'],
  ['2.2','إضافة تقارير Word الجاهزة إلى ملف المريض'],
  ['2.1','فصل العيادتين في التطبيق: كل سكرتيرة ترى عيادتها فقط، أو كلتيهما'],
  ['2.0','تطبيق يُثبَّت على الأجهزة، دخول بالإيميل لكل سكرتيرة، عمل بدون إنترنت مع مزامنة تلقائية'],
+ ['1.11','قائمة الطبيب تعرض مرضى اليوم فقط: في الانتظار ومنجز. ربط مجلد التقارير بالحاسبة وسحب تقارير Word تلقائياً لمرضاها'],
  ['1.10','إضافة تقارير Word الجاهزة إلى ملف المريض من الأرشيف (يقرأ الاسم والتاريخ والنتائج)'],
  ['1.9','فصل العيادتين (الطارمية والغزالية): قائمة وأرشيف وحسابات وأسعار لكل عيادة'],
  ['1.8','شريط يوضّح هل البرنامج متصل بالحساب، وتنبيه أحمر إذا لم يكن مسجّل الدخول'],
