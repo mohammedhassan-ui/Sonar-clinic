@@ -32,6 +32,11 @@ service cloud.firestore {
       allow create: if canClinic(newC());
       allow update: if canClinic(oldC()) && canClinic(newC());
     }
+    match /files/{id} {
+      allow read, delete: if canClinic(oldC());
+      allow create: if canClinic(newC());
+      allow update: if canClinic(oldC()) && canClinic(newC());
+    }
     match /settings/{id} { allow read: if isStaff(); allow write: if isDoctor(); }
     match /expenses/{id} { allow read, write: if isDoctor(); }
   }

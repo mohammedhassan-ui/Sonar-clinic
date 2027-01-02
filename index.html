@@ -185,6 +185,7 @@ header{padding-top:max(14px,env(safe-area-inset-top))!important}
   <div class="card">
     <h2>أرشيف المرضى</h2>
     <button class="btn lite" id="impBtn" style="width:100%;margin-bottom:8px">📄 إضافة تقرير Word إلى ملف مريض</button>
+    <input type="file" id="attFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden>
     <input type="file" id="impFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
     <input id="aSearch" placeholder="ابحث بالاسم أو الهاتف…">
     <div class="mut" id="aCount" style="margin:8px 0"></div>
@@ -310,6 +311,7 @@ header{padding-top:max(14px,env(safe-area-inset-top))!important}
     <input id="rFollow" placeholder="مثلاً: مراجعة بعد 3 أشهر">
     <div class="bar" style="margin-top:14px">
       <button class="btn" id="rSave">حفظ التقرير</button>
+      <button class="btn lite" id="rOrig" hidden>📄 ملف Word الأصلي</button>
       <button class="btn lite" id="rWord">تنزيل Word</button>
       <button class="btn lite" id="rHtml">تنزيل للهاتف</button>
       <button class="btn lite" id="rPrint">طباعة / PDF</button>
@@ -552,10 +554,10 @@ function renderQueue(){fdUI();if($('qDay').value!==today())$('qDay').value=today
   const W=all.filter(v=>!v.done),D=all.filter(v=>v.done);$('qWaitN').textContent=W.length;$('qDoneN').textContent=D.length;
   $('qTable').innerHTML=qRows(W,'لا يوجد مرضى بالانتظار');$('qDone').innerHTML=qRows(D,'لا يوجد منجز بعد');}
 function qRows(r,empty){return r.length?`<thead><tr><th>ت</th><th>الاسم</th><th>العمر</th><th>الفحص</th><th>ملاحظة</th><th>سابقاً</th><th></th></tr></thead><tbody>`+r.map((v,i)=>{const p=S.patients[v.pid]||{};const n=visitsOf(v.pid).filter(x=>x.id!==v.id).length;
-   return`<tr class="${isFree(v)?'free':n?'ret':'newp'}"><td>${i+1}</td><td><b>${esc(v.name)}</b>${freeB(v)}${clB(v)}</td><td>${esc(p.age||'')}</td><td>${esc(v.exam)}</td><td>${esc(v.note||'')}</td><td>${n?`<span class="badge b-old">${n} فحص</span>`:'<span class="badge b-new">جديد</span>'}</td><td><button class="btn sm" data-v="${esc(v.id)}">${v.done?'عرض التقرير':'كتابة التقرير'}</button></td></tr>`}).join('')+'</tbody>':`<tr><td class="empty">${empty}</td></tr>`;
+   return`<tr class="${isFree(v)?'free':n?'ret':'newp'}"><td>${i+1}</td><td><b>${esc(v.name)}</b>${freeB(v)}${clB(v)}</td><td>${esc(p.age||'')}</td><td>${esc(v.exam)}</td><td>${esc(v.note||'')}</td><td>${n?`<span class="badge b-old">${n} فحص</span>`:'<span class="badge b-new">جديد</span>'}</td><td><span class="bar" style="flex-wrap:nowrap"><button class="btn sm" data-v="${esc(v.id)}">${v.done?'عرض التقرير':'كتابة التقرير'}</button><button class="btn lite sm" data-att="${esc(v.id)}" title="إضافة ملف Word من الحاسبة">📎 ملف Word</button>${v.hasFile?`<button class="btn lite sm" data-of="${esc(v.id)}" title="فتح ملف Word الأصلي">📄</button>`:''}</span></td></tr>`}).join('')+'</tbody>':`<tr><td class="empty">${empty}</td></tr>`;
 }
-$('qDone').onclick=e=>{const b=e.target.closest('[data-v]');if(b)openReport(b.dataset.v)};
-$('qTable').onclick=e=>{const b=e.target.closest('[data-v]');if(b)openReport(b.dataset.v)};
+
+$('qTable').onclick=$('qDone').onclick=e=>{const a=e.target.closest('[data-att]');if(a){attV=a.dataset.att;$('attFile').value='';$('attFile').click();return}const o=e.target.closest('[data-of]');if(o){openOrig(o.dataset.of);return}const b=e.target.closest('[data-v]');if(b)openReport(b.dataset.v)};
 
 /* ---------- الأرشيف ---------- */
 let selPid=null;
@@ -570,14 +572,15 @@ function renderPatient(){const p=S.patients[selPid];const box=$('aDetail');if(!p
   <div class="kpis" style="margin-top:12px"><div class="kpi"><b>${vs.length}</b><span>فحص</span></div>${doc?`<div class="kpi"><b>${money(vs.reduce((s,v)=>s+(v.price||0),0))}</b><span>مجموع المدفوع</span></div>`:''}<div class="kpi"><b>${vs.length?fmtDate(vs[vs.length-1].date):'—'}</b><span>أول زيارة</span></div></div>
   <div class="tl">${vs.map(v=>`<div class="it"><div class="bar" style="justify-content:space-between"><span class="d">${fmtDate(v.date)} — ${esc(v.exam)}${freeB(v)}</span>
    <span class="bar">${v.done?'<span class="badge b-rep">تقرير محفوظ</span>':'<span class="badge b-norep">بلا تقرير</span>'}
-   ${doc?`<button class="btn sm" data-v="${esc(v.id)}">فتح</button>`:(v.done?`<button class="btn lite sm" data-dl="${esc(v.id)}">تنزيل</button>`:'')}</span></div>
+   ${v.hasFile?`<button class="btn lite sm" data-of="${esc(v.id)}">📄 Word الأصلي</button>`:''}${doc?`<button class="btn sm" data-v="${esc(v.id)}">فتح</button>`:(v.done&&!v.hasFile?`<button class="btn lite sm" data-dl="${esc(v.id)}">تنزيل</button>`:'')}</span></div>
    ${doc&&v.imp?`<p><b>الخلاصة:</b> ${esc(v.imp)}</p>`:''}${doc&&v.follow?`<p><b>متابعة:</b> ${esc(v.follow)}</p>`:''}${v.note?`<p>ملاحظة: ${esc(v.note)}</p>`:''}</div>`).join('')||'<div class="mut">لا توجد فحوصات</div>'}</div>
   <div class="bar"><button class="btn lite sm" id="pEdit">تعديل بيانات المريض</button><button class="btn red sm" id="pDel">حذف المريض</button></div>`;
 }
 $('aSearch').oninput=renderArchive;
 $('aList').onclick=e=>{const b=e.target.closest('[data-p]');if(b){selPid=b.dataset.p;renderArchive();if(innerWidth<900)$('aDetail').scrollIntoView({behavior:'smooth'})}};
 $('aDetail').onclick=async e=>{const t=e.target;
-  if(t.dataset.v)openReport(t.dataset.v);
+  if(t.dataset.of)openOrig(t.dataset.of);
+  else if(t.dataset.v)openReport(t.dataset.v);
   else if(t.dataset.dl)downloadReport(S.visits[t.dataset.dl],'html');
   else if(t.id==='pEdit'){const p=Object.assign({},S.patients[selPid]);const n=await askText('اسم المريض: '+p.name+' — اكتب الاسم الجديد (أو اتركه)');if(n)p.name=n;const ph=await askText('الهاتف: '+(p.phone||'—')+' — اكتب الجديد (أو اتركه)');if(ph)p.phone=ph;const ag=await askText('العمر: '+(p.age||'—')+' — اكتب الجديد (أو اتركه)');if(ag)p.age=ag;await put('patients',p);for(const v of visitsOf(p.id))if(v.name!==p.name)await put('visits',Object.assign({},v,{name:p.name}));}
   else if(t.id==='pDel'){const p=S.patients[selPid];if(await ask('حذف '+p.name+' وكل فحوصاته نهائياً؟')){for(const v of visitsOf(p.id))await del('visits',v.id);await del('patients',p.id);selPid=null;renderArchive()}}
@@ -652,7 +655,8 @@ return{unzipEntry,docxLines,parseReport}})();
 let impQ=[],impR=null;
 $('impBtn').onclick=()=>{$('impFile').value='';$('impFile').click()};
 $('impFile').onchange=()=>{impQ=[...$('impFile').files];impNext()};
-async function impNext(){const f=impQ.shift();if(!f){$('impDlg').classList.remove('on');return}
+let impF=null;
+async function impNext(){const f=impQ.shift();impF=f;if(!f){$('impDlg').classList.remove('on');return}
   try{impR=RI.parseReport(RI.docxLines(await RI.unzipEntry(await f.arrayBuffer(),'word/document.xml')))}catch(e){toast('تعذّرت قراءة '+f.name+': '+e.message);return impNext()}
   impR.file=f.name;const nm=impR.name||baseName(f.name);impR.name=nm;
   let c=findPatients(nm);if(!c.length){const w=norm(nm).split(' ').filter(x=>x.length>2);c=Object.values(S.patients).filter(inClinic).filter(p=>w.length&&w.filter(x=>norm(p.name).includes(x)).length>=Math.min(2,w.length))}
@@ -674,9 +678,24 @@ $('impSave').onclick=async()=>{let pid=$('impPat').value;const find=$('impFind')
     const p={id:uid(),name:n,created:Date.now(),clinic:c};await put('patients',p);pid=p.id}
   const p=S.patients[pid];const vid=$('impVis').value;
   if(vid!=='__ext'){const v=Object.assign({},S.visits[vid]);if(v.done&&(v.find||v.imp)&&!await ask('هذه الزيارة فيها تقرير. استبداله بالتقرير الجديد؟'))return;
-    Object.assign(v,{find,imp,done:true,src:impR.file});await put('visits',v)}
-  else await put('visits',{id:uid(),ext:true,clinic:p.clinic||effClinic()||'',pid,name:p.name,date:$('impDate').value||today(),exam:$('impExam').value.trim()||'تقرير',price:0,ref:impR.referrer||'',by:'',note:'',old:false,find,imp,follow:'',done:true,src:impR.file,created:Date.now()});
+    Object.assign(v,{find,imp,done:true,src:impR.file,hasFile:await DOCS.put(v,impF)});await put('visits',v)}
+  else{const nv={id:uid(),ext:true,clinic:p.clinic||effClinic()||'',pid,name:p.name,date:$('impDate').value||today(),exam:$('impExam').value.trim()||'تقرير',price:0,ref:impR.referrer||'',by:'',note:'',old:false,find,imp,follow:'',done:true,src:impR.file,created:Date.now()};nv.hasFile=await DOCS.put(nv,impF);await put('visits',nv)}
   selPid=pid;toast('تم حفظ التقرير في ملف '+p.name);renderArchive();impNext()};
+
+/* ---------- ملف Word الأصلي ---------- */
+const DOCS={async put(v,f){try{const b=new Uint8Array(await f.arrayBuffer());if(b.length>700000){toast('ملف Word كبير (أكثر من 700KB)، انحفظ نص التقرير فقط');return false}let s='';for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));
+  fs.doc('files/'+v.id).set({id:v.id,pid:v.pid,clinic:v.clinic||'',name:f.name,size:b.length,data:btoa(s),created:Date.now()}).catch(e=>toast(e.code==='permission-denied'?'نص التقرير انحفظ، بس ملف Word الأصلي ما انحفظ: لازم تلصق قواعد Firebase الجديدة':'تعذّر حفظ ملف Word: '+e.code));return true}catch(e){toast('ملف Word ما انحفظ');return false}},
+  async get(vid){const d=await fs.doc('files/'+vid).get();if(!d.exists)return null;const x=d.data();const bin=atob(x.data);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return{name:x.name,bytes:u}}};
+async function openOrig(vid){try{const x=await DOCS.get(vid);if(!x){toast('ملف Word الأصلي غير موجود على هذا الجهاز');return}saveFile(x.name,x.bytes,'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}catch(e){toast('تعذّر فتح الملف: '+(e.code||e.message))}}
+$('rOrig').onclick=()=>openOrig(curV);
+let attV=null;
+$('attFile').onchange=async()=>{const f=$('attFile').files[0];const v0=S.visits[attV];if(!f||!v0)return;
+  let r;try{r=RI.parseReport(RI.docxLines(await RI.unzipEntry(await f.arrayBuffer(),'word/document.xml')))}catch(e){toast('تعذّرت قراءة الملف: '+e.message);return}
+  const rn=norm(r.name||baseName(f.name)),vn=norm(v0.name);const w=rn.split(' ').filter(x=>x.length>2);
+  if(rn&&rn!==vn&&!w.some(x=>vn.includes(x))&&!await ask('الاسم بالملف «'+(r.name||f.name)+'» يختلف عن اسم المريض «'+v0.name+'». تحفظ التقرير لهذا المريض؟'))return;
+  if(v0.done&&(v0.find||v0.imp)&&!await ask('هذا المريض عنده تقرير. تستبدله بالملف الجديد؟'))return;
+  const v=Object.assign({},v0,{find:r.findings||v0.find||'',imp:r.impression||v0.imp||'',done:true,src:f.name});v.hasFile=await DOCS.put(v,f);await put('visits',v);
+  toast('تم حفظ تقرير '+v.name+' وتحوّل للمنجز')};
 
 /* ---------- مجلد التقارير على الحاسبة ---------- */
 const FD={h:null,busy:false,review:[]};
@@ -700,7 +719,7 @@ async function fdScan(ask){if(!FD.h||FD.busy||role!=='doc')return;FD.busy=true;
       const nm=norm(r.name||baseName(f.name));const fresh=f.lastModified>=start;
       let m=wait.filter(v=>norm(v.name)===nm);
       if(m.length!==1&&nm){const w=nm.split(' ').filter(x=>x.length>2);const f2=wait.filter(v=>w.length>=2&&w.filter(x=>norm(v.name).includes(x)).length>=Math.min(3,w.length));if(m.length===0&&f2.length===1&&fresh)m=f2}
-      if(m.length===1&&(!r.date||r.date===t)&&(fresh||r.date===t)){const v=Object.assign({},S.visits[m[0].id],{find:r.findings||'',imp:r.impression||'',done:true,src:f.name});await put('visits',v);wait.splice(wait.indexOf(m[0]),1);got++;seen[k]=1}
+      if(m.length===1&&(!r.date||r.date===t)&&(fresh||r.date===t)){const v=Object.assign({},S.visits[m[0].id],{find:r.findings||'',imp:r.impression||'',done:true,src:f.name});v.hasFile=await DOCS.put(v,f);await put('visits',v);wait.splice(wait.indexOf(m[0]),1);got++;seen[k]=1}
       else{seen[k]=1;if(fresh)add.push(f)}}
     LS.set(KEY+'_seen',JSON.stringify(seen));FD.review.push(...add);
     fdUI((got?`✔ انضاف ${got} تقرير وتحوّل للمنجز. `:'')+'آخر فحص للمجلد: '+new Date().toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'})+(add.length?` — ${add.length} تقرير ما عرفت مريضه.`:''));
@@ -716,7 +735,7 @@ setInterval(()=>{if(FD.h&&role==='doc'&&!document.hidden)fdScan(false)},60000);
 
 /* ---------- التقرير ---------- */
 let curV=null;
-function openReport(id){const v=S.visits[id];if(!v)return;curV=id;const p=S.patients[v.pid]||{};
+function openReport(id){const v=S.visits[id];if(!v)return;curV=id;const p=S.patients[v.pid]||{};$('rOrig').hidden=!v.hasFile;
   $('repTitle').innerHTML='تقرير: '+esc(v.name)+freeB(v);
   $('repInfo').textContent=[fmtDate(v.date),p.age&&p.age+' سنة',p.sex,v.ref&&'المرسل: '+v.ref,v.note&&'ملاحظة: '+v.note].filter(Boolean).join(' · ');
   const prev=visitsOf(v.pid).filter(x=>x.id!==v.id&&x.done);
@@ -862,12 +881,14 @@ let localCopy=null;
 $('bPush').onclick=async()=>{if(!localCopy)return;if(await ask('رفع '+Object.keys(localCopy.visits).length+' فحص من هذا الجهاز إلى البيانات المشتركة؟')){await mergeIn(localCopy);$('bPush').hidden=true;toast('تم الرفع')}};
 
 /* ---------- الإصدارات ---------- */
-const VERSION='2.3 — تطبيق';
+const VERSION='2.4 — تطبيق';
 const CHANGES=[
+ ['2.4','زر «📎 ملف Word» لكل مريض، وحفظ ملف Word الأصلي كاملاً'],
  ['2.3','مرضى اليوم: في الانتظار ومنجز، وسحب تقارير Word من مجلد بالحاسبة'],
  ['2.2','إضافة تقارير Word الجاهزة إلى ملف المريض'],
  ['2.1','فصل العيادتين في التطبيق: كل سكرتيرة ترى عيادتها فقط، أو كلتيهما'],
  ['2.0','تطبيق يُثبَّت على الأجهزة، دخول بالإيميل لكل سكرتيرة، عمل بدون إنترنت مع مزامنة تلقائية'],
+ ['1.12','زر «📎 ملف Word» جنب كل مريض بقائمة الطبيب، وملف Word الأصلي ينحفظ كاملاً ويفتح مثل ما هو'],
  ['1.11','قائمة الطبيب تعرض مرضى اليوم فقط: في الانتظار ومنجز. ربط مجلد التقارير بالحاسبة وسحب تقارير Word تلقائياً لمرضاها'],
  ['1.10','إضافة تقارير Word الجاهزة إلى ملف المريض من الأرشيف (يقرأ الاسم والتاريخ والنتائج)'],
  ['1.9','فصل العيادتين (الطارمية والغزالية): قائمة وأرشيف وحسابات وأسعار لكل عيادة'],
