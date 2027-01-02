@@ -422,17 +422,17 @@ let S={patients:{},visits:{},expenses:{},settings:JSON.parse(JSON.stringify(DEFA
 let db=null,online=false,downloads=null,fs=null,me=null,myRole='sec',myName='',unsubs=[];
 
 function loadLocal(){try{const j=JSON.parse(LS.get(KEY)||'null');if(j){S.patients=j.patients||{};S.visits=j.visits||{};S.expenses=j.expenses||{};S.settings=migrate(Object.assign({pv:0},j.settings||{}));S.settings=Object.assign({},DEFAULT_SET,S.settings);}}catch(e){}}
-function saveLocal(){LS.set(KEY,JSON.stringify(S))}
+function saveLocal(){LS.set(KEY,JSON.stringify({settings:S.settings}))}
 function stamp(o){o.updated=Date.now();return o}
 async function put(col,obj){
   stamp(obj);
   if(col==='settings')S.settings=obj;else S[col][obj.id]=obj;
   saveLocal();renderAll();
-  if(fs){fs.doc(col==='settings'?'settings/main':col+'/'+obj.id).set(JSON.parse(JSON.stringify(obj))).catch(e=>toast(e.code==='permission-denied'?'ليس لديك صلاحية لهذا':'تعذّر الحفظ: '+e.code))}
+  if(fs){const _d=JSON.parse(JSON.stringify(obj));if(col!=='settings')_d.su=firebase.firestore.FieldValue.serverTimestamp();fs.doc(col==='settings'?'settings/main':col+'/'+obj.id).set(_d).catch(e=>toast(e.code==='permission-denied'?'ليس لديك صلاحية لهذا':'تعذّر الحفظ: '+e.code))}
 }
 async function del(col,id){
   delete S[col][id];saveLocal();renderAll();
-  if(fs){fs.doc(col+'/'+id).delete().catch(e=>toast(e.code==='permission-denied'?'ليس لديك صلاحية لهذا':'تعذّر الحذف: '+e.code))}
+  if(fs){fs.doc(col+'/'+id).update({deleted:true,updated:Date.now(),su:firebase.firestore.FieldValue.serverTimestamp()}).catch(e=>toast(e.code==='permission-denied'?'ليس لديك صلاحية لهذا':'تعذّر الحذف: '+e.code))}
 }
 let connState='wait';
 function setStatus(){
@@ -906,9 +906,10 @@ let localCopy=null;
 $('bPush').onclick=async()=>{if(!localCopy)return;if(await ask('رفع '+Object.keys(localCopy.visits).length+' فحص من هذا الجهاز إلى البيانات المشتركة؟')){await mergeIn(localCopy);$('bPush').hidden=true;toast('تم الرفع')}};
 
 /* ---------- الإصدارات ---------- */
-const VERSION='2.6 — تطبيق';
+const VERSION='2.7 — تطبيق';
 const CHANGES=[
  ['1.14','سحب أو اختيار عدة تقارير Word مرة وحدة بقائمة الطبيب، وكل تقرير يروح لمريضه'],
+ ['2.7','مزامنة أسرع وأوفر: كل جهاز يسحب بس الجديد من آخر فتح، وبيانات المرضى تنحفظ بذاكرة الجهاز بدون حد 5MB'],
  ['2.6','قسم الطبيب ما يتحول للسكرتيرة تلقائياً، إلا بالضغط على «السكرتيرة»'],
  ['2.5','سحب عدة تقارير Word مرة وحدة، وإصلاح ربط مجلد التقارير'],
  ['2.4','زر «📎 ملف Word» لكل مريض، وحفظ ملف Word الأصلي كاملاً'],
@@ -958,6 +959,7 @@ if(!window.firebase||!window.FIREBASE_CONFIG||!FIREBASE_CONFIG.apiKey){$('loginS
 else{
   firebase.initializeApp(FIREBASE_CONFIG);
   fs=firebase.firestore();
+  try{fs.settings({cacheSizeBytes:firebase.firestore.CACHE_SIZE_UNLIMITED})}catch(e){}
   if(FIREBASE_CONFIG.emulator){firebase.auth().useEmulator('http://127.0.0.1:9099');fs.useEmulator('127.0.0.1',8080)} // للتجربة فقط
   try{fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
   const authMsg=c=>({'auth/invalid-credential':'الإيميل أو كلمة المرور غير صحيحة','auth/wrong-password':'كلمة المرور غير صحيحة','auth/user-not-found':'لا يوجد حساب بهذا الإيميل','auth/invalid-email':'الإيميل غير صحيح','auth/too-many-requests':'محاولات كثيرة، انتظر قليلاً','auth/network-request-failed':'لا يوجد إنترنت'}[c]||('تعذّر الدخول: '+c));
@@ -965,6 +967,19 @@ else{
     try{await firebase.auth().signInWithEmailAndPassword($('lEmail').value.trim(),$('lPass').value)}catch(x){$('lErr').textContent=authMsg(x.code)}$('lBtn').disabled=false};
   $('lForgot').onclick=async()=>{const em=$('lEmail').value.trim();if(!em){$('lErr').textContent='اكتب إيميلك أولاً';return}
     try{await firebase.auth().sendPasswordResetEmail(em);$('lErr').textContent='أرسلنا رابط تغيير كلمة المرور إلى '+em}catch(x){$('lErr').textContent=authMsg(x.code)}};
+  /* مزامنة ذكية: أول مرة يسحب كل شي، وبعدها بس الجديد من آخر فتح (يوفّر القراءات) */
+  const qBase=c=>lockedClinic&&c!=='expenses'?fs.collection(c).where('clinic','==',lockedClinic):fs.collection(c);
+  const sKey=c=>'sonar_sync2_'+me.uid+'_'+(lockedClinic||'all')+'_'+c;
+  async function syncCol(col){const k=sKey(col);let mark=+(localStorage.getItem(k)||0);const M={};
+    if(mark){try{const q=await qBase(col).get({source:'cache'});q.docs.forEach(d=>{const o=d.data();if(o&&o.id&&!o.deleted)M[o.id]=Object.assign({},o)});if(!q.size&&col!=='expenses')mark=0}catch(e){mark=0}}
+    S[col]=M;renderAll();
+    const full=!mark;const q=full?qBase(col):qBase(col).where('su','>',firebase.firestore.Timestamp.fromMillis(mark-5*60000));
+    let un=null;const start=qq=>{un=qq.onSnapshot({includeMetadataChanges:true},snap=>{
+      snap.docChanges().forEach(ch=>{const o=ch.doc.data();const id=ch.doc.id;if(ch.type==='removed'){if(full)delete S[col][id];return}if(!o||!o.id)return;if(o.deleted)delete S[col][id];else S[col][id]=Object.assign({},o)});
+      online=!snap.metadata.fromCache;
+      if(!snap.metadata.fromCache&&!snap.metadata.hasPendingWrites){let mx=mark;snap.docs.forEach(d=>{const s=d.get('su');const ms=s&&s.toMillis?s.toMillis():0;if(ms>mx)mx=ms});if(full&&!mx)mx=Date.now();if(mx)localStorage.setItem(k,String(mx))}
+      saveLocal();renderAll()},err=>{if(!full&&(err.code==='failed-precondition'||err.code==='permission-denied')){console.warn('sync fallback',err.message);localStorage.removeItem(k);start(qBase(col))}else toast('خطأ في القراءة: '+err.code)});unsubs.push(()=>un&&un())};
+    start(q)}
   firebase.auth().onAuthStateChanged(async u=>{
     unsubs.forEach(f=>f());unsubs=[];me=u;
     if(!u){$('login').hidden=false;localStorage.setItem('sonar_logged','0');return}
@@ -978,8 +993,7 @@ else{
     $('roleDoc').hidden=myRole!=='doc';$('gear').hidden=myRole!=='doc';
     docUnlocked=myRole==='doc';setRole(myRole);
     const cols=myRole==='doc'?['patients','visits','expenses']:['patients','visits'];
-    for(const col of cols)unsubs.push((lockedClinic&&col!=='expenses'?fs.collection(col).where('clinic','==',lockedClinic):fs.collection(col)).onSnapshot({includeMetadataChanges:true},snap=>{const m={};snap.docs.forEach(x=>{const o=x.data();if(o&&o.id)m[o.id]=Object.assign({},o)});
-      S[col]=m;online=!snap.metadata.fromCache;saveLocal();renderAll()},err=>{toast('خطأ في القراءة: '+err.code)}));
+    for(const col of cols)syncCol(col);
     unsubs.push(fs.doc('settings/main').onSnapshot(s=>{if(s.exists){const raw=Object.assign({pv:0},s.data());const m=migrate(raw);S.settings=Object.assign({},DEFAULT_SET,m);saveLocal();renderAll();if(m!==raw&&myRole==='doc'&&!s.metadata.fromCache)put('settings',S.settings)}},()=>{}));
     if(myRole==='doc')unsubs.push(fs.collection('staff').onSnapshot(q=>{staff={};q.docs.forEach(d=>staff[d.id]=d.data());renderSecs()},()=>{}));
     renderAll();
