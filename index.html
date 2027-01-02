@@ -351,6 +351,15 @@ header{padding-top:max(14px,env(safe-area-inset-top))!important}
   </div>
 </div>
 
+<div class="dlg" id="pickDlg" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+  <div class="card" style="max-width:560px">
+    <h2 id="pickTitle" style="margin:0 0 6px">يوجد مريض بنفس الاسم</h2>
+    <p class="mut" style="margin:0 0 10px">هل هو نفس المريض؟ تأكد من الهاتف والعمر قبل الاختيار، حتى ما ينخلط ملف مريضين.</p>
+    <div id="pickList"></div>
+    <div class="bar" style="margin-top:12px"><button class="btn" id="pickNew">لا، مريض جديد</button><button class="btn lite" id="pickCancel">رجوع</button></div>
+  </div>
+</div>
+
 <!-- نافذة القالب -->
 <div class="dlg" id="tplDlg" role="dialog" aria-modal="true" aria-labelledby="tplTitle">
   <div class="card">
@@ -506,6 +515,11 @@ $('fClinic').onchange=()=>{fillExam();setPrice()};
 $('fExam').onchange=async()=>{if($('fExam').value==='__other'){const n=await askText('اسم الفحص');if(n){$('fExam').innerHTML=examOptions(n,regClinic());$('fPrice').value='';$('fPrice').focus()}else fillExam()}setPrice()};
 function askText(t){return new Promise(res=>{$('askText').textContent=t;$('askIn').hidden=false;$('askIn').type='text';$('askIn').value='';$('askOk').textContent='موافق';$('askDlg').classList.add('on');setTimeout(()=>$('askIn').focus(),50);
   const done=v=>{$('askDlg').classList.remove('on');$('askIn').type='password';$('askOk').onclick=$('askNo').onclick=null;res(v)};$('askOk').onclick=()=>done($('askIn').value.trim());$('askNo').onclick=()=>done(null)})}
+function pickSame(l){return new Promise(res=>{const d=$('pickDlg');
+  $('pickList').innerHTML=l.map(p=>{const vs=visitsOf(p.id);return`<button class="btn lite" data-p="${esc(p.id)}" style="display:block;width:100%;text-align:start;margin:6px 0;white-space:normal"><b>${esc(p.name)}</b> — هاتف: ${esc(p.phone||'غير مسجل')} — العمر: ${esc(p.age||'؟')} ${p.sex?'— '+esc(p.sex):''}<br><span class="mut">${vs.length} فحص${vs[0]?'، آخرها '+esc(vs[0].exam)+' بتاريخ '+fmtDate(vs[0].date):''}${p.clinic&&multi()?' — '+esc(clName(p.clinic)):''}</span><br><b style="color:var(--pri2)">نعم، نفس هذا المريض</b></button>`}).join('');
+  const done=v=>{d.classList.remove('on');$('pickList').onclick=$('pickNew').onclick=$('pickCancel').onclick=null;res(v)};
+  $('pickList').onclick=e=>{const b=e.target.closest('[data-p]');if(b)done(S.patients[b.dataset.p])};
+  $('pickNew').onclick=()=>done(null);$('pickCancel').onclick=()=>done(undefined);d.classList.add('on')})}
 function showFlag(p){const vs=visitsOf(p.id);const f=$('flag');
   if(!p){f.style.display='none';return}
   f.innerHTML=`<span class="badge b-old">مراجع سابق</span> ${esc(p.name)} — ${vs.length} فحص سابق`+(vs[0]?`، آخرها ${esc(vs[0].exam)} بتاريخ ${fmtDate(vs[0].date)}`:'');f.style.display='block'}
@@ -514,13 +528,15 @@ $('fName').oninput=()=>{chosenPid=null;$('flag').style.display='none';const q=$(
   s.innerHTML=r.map(p=>{const vs=visitsOf(p.id);return`<button type="button" data-p="${esc(p.id)}"><b>${esc(p.name)}</b> <span class="mut">${esc(p.phone||'')} ${p.age?'· '+esc(p.age)+' سنة':''} · ${vs.length} فحص${vs[0]?' · آخر زيارة '+fmtDate(vs[0].date):''}</span></button>`}).join('');s.style.display='block'};
 $('sugg').onclick=e=>{const b=e.target.closest('button');if(!b)return;const p=S.patients[b.dataset.p];if(!p)return;chosenPid=p.id;
   $('fName').value=p.name;$('fPhone').value=p.phone||'';$('fAge').value=p.age||'';$('fSex').value=p.sex||'';$('sugg').style.display='none';showFlag(p)};
-$('fName').onblur=()=>setTimeout(()=>{$('sugg').style.display='none';if(!chosenPid){const n=norm($('fName').value);const m=Object.values(S.patients).filter(inClinic).filter(p=>norm(p.name)===n);if(m.length===1)showFlag(m[0])}},200);
+$('fName').onblur=()=>setTimeout(()=>{$('sugg').style.display='none';if(!chosenPid){const n=norm($('fName').value);const m=Object.values(S.patients).filter(inClinic).filter(p=>norm(p.name)===n);if(m.length){$('flag').innerHTML=`<span class="badge b-old">تنبيه</span> يوجد ${m.length>1?m.length+' مرضى':'مريض'} بنفس الاسم. اختار من القائمة أو اكتب الهاتف، وعند الحفظ راح يسألك إذا نفس المريض.`;$('flag').style.display='block'}}},200);
 $('regForm').onsubmit=async e=>{e.preventDefault();
   const name=$('fName').value.trim().replace(/\s+/g,' ');if(!name){toast('اكتب اسم المريض');return}
   let p=chosenPid&&S.patients[chosenPid];
   if(!p){const n=norm(name),ph=toEn($('fPhone').value).replace(/\D/g,'');
-    const m=Object.values(S.patients).filter(inClinic).filter(x=>norm(x.name)===n&&(!ph||!x.phone||toEn(x.phone).replace(/\D/g,'')===ph));
-    if(m.length===1)p=m[0];}
+    const same=Object.values(S.patients).filter(inClinic).filter(x=>norm(x.name)===n);
+    const byPhone=ph?same.filter(x=>x.phone&&toEn(x.phone).replace(/\D/g,'')===ph):[];
+    if(byPhone.length===1)p=byPhone[0];
+    else if(same.length){const r=await pickSame(same);if(r===undefined)return;p=r}}
   const isOld=!!p&&visitsOf(p.id).length>0;
   if(multi()&&!regClinic()){toast('اختر العيادة');return}
   if(!p)p={id:uid(),name,created:Date.now(),clinic:regClinic()};
@@ -906,9 +922,9 @@ let localCopy=null;
 $('bPush').onclick=async()=>{if(!localCopy)return;if(await ask('رفع '+Object.keys(localCopy.visits).length+' فحص من هذا الجهاز إلى البيانات المشتركة؟')){await mergeIn(localCopy);$('bPush').hidden=true;toast('تم الرفع')}};
 
 /* ---------- الإصدارات ---------- */
-const VERSION='2.7 — تطبيق';
+const VERSION='2.8 — تطبيق';
 const CHANGES=[
- ['1.14','سحب أو اختيار عدة تقارير Word مرة وحدة بقائمة الطبيب، وكل تقرير يروح لمريضه'],
+ ['2.8','عند تشابه اسم المريض يسأل: نفس المريض لو مريض جديد'],
  ['2.7','مزامنة أسرع وأوفر: كل جهاز يسحب بس الجديد من آخر فتح، وبيانات المرضى تنحفظ بذاكرة الجهاز بدون حد 5MB'],
  ['2.6','قسم الطبيب ما يتحول للسكرتيرة تلقائياً، إلا بالضغط على «السكرتيرة»'],
  ['2.5','سحب عدة تقارير Word مرة وحدة، وإصلاح ربط مجلد التقارير'],
@@ -917,7 +933,9 @@ const CHANGES=[
  ['2.2','إضافة تقارير Word الجاهزة إلى ملف المريض'],
  ['2.1','فصل العيادتين في التطبيق: كل سكرتيرة ترى عيادتها فقط، أو كلتيهما'],
  ['2.0','تطبيق يُثبَّت على الأجهزة، دخول بالإيميل لكل سكرتيرة، عمل بدون إنترنت مع مزامنة تلقائية'],
- ['1.14','إصلاح ربط المجلد: منع اختيار القرص كامل، وتخطي الملفات المحمية، ورسائل واضحة بالعربي'],
+ ['1.15','عند تشابه الاسم يسأل السكرتيرة: نفس المريض لو مريض جديد، حتى ما ينخلط ملف مريضين'],
+ ['1.14','سحب أو اختيار عدة تقارير Word مرة وحدة بقائمة الطبيب، وكل تقرير يروح لمريضه'],
+ ['1.13','إصلاح ربط المجلد: منع اختيار القرص كامل، وتخطي الملفات المحمية، ورسائل واضحة بالعربي'],
  ['1.12','زر «📎 ملف Word» جنب كل مريض بقائمة الطبيب، وملف Word الأصلي ينحفظ كاملاً ويفتح مثل ما هو'],
  ['1.11','قائمة الطبيب تعرض مرضى اليوم فقط: في الانتظار ومنجز. ربط مجلد التقارير بالحاسبة وسحب تقارير Word تلقائياً لمرضاها'],
  ['1.10','إضافة تقارير Word الجاهزة إلى ملف المريض من الأرشيف (يقرأ الاسم والتاريخ والنتائج)'],

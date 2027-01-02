@@ -1,5 +1,5 @@
 // يحفظ ملفات التطبيق ليعمل بدون إنترنت. غيّر VERSION عند كل تحديث.
-const VERSION='sonar-v2.7.0';
+const VERSION='sonar-v2.8.0';
 const FILES=['./','index.html','config.js','manifest.webmanifest','lib/firebase-app-compat.js','lib/firebase-auth-compat.js','lib/firebase-firestore-compat.js','icons/icon-192.png','icons/icon-512.png','icons/apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==VERSION).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
