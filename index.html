@@ -906,9 +906,10 @@ let localCopy=null;
 $('bPush').onclick=async()=>{if(!localCopy)return;if(await ask('رفع '+Object.keys(localCopy.visits).length+' فحص من هذا الجهاز إلى البيانات المشتركة؟')){await mergeIn(localCopy);$('bPush').hidden=true;toast('تم الرفع')}};
 
 /* ---------- الإصدارات ---------- */
-const VERSION='2.5 — تطبيق';
+const VERSION='2.6 — تطبيق';
 const CHANGES=[
  ['1.14','سحب أو اختيار عدة تقارير Word مرة وحدة بقائمة الطبيب، وكل تقرير يروح لمريضه'],
+ ['2.6','قسم الطبيب ما يتحول للسكرتيرة تلقائياً، إلا بالضغط على «السكرتيرة»'],
  ['2.5','سحب عدة تقارير Word مرة وحدة، وإصلاح ربط مجلد التقارير'],
  ['2.4','زر «📎 ملف Word» لكل مريض، وحفظ ملف Word الأصلي كاملاً'],
  ['2.3','مرضى اليوم: في الانتظار ومنجز، وسحب تقارير Word من مجلد بالحاسبة'],
@@ -945,8 +946,8 @@ $('fDate').value=today();$('dayPick').value=today();$('qDay').value=today();
 const d0=new Date();$('mFrom').value=d0.getFullYear()+'-'+pad(d0.getMonth()+1)+'-01';$('mTo').value=today();
 resetForm();setRole('sec');renderAll();
 // رجوع اليوم تلقائياً بعد منتصف الليل
-let lastAct=Date.now();if(0)for(const x of['pointerdown','keydown'])addEventListener(x,()=>lastAct=Date.now(),true);
-setInterval(()=>{if(role==='doc'&&Date.now()-lastAct>15*60000){docUnlocked=false;document.querySelectorAll('.dlg.on').forEach(d=>d.classList.remove('on'));setRole('sec');toast('قُفل قسم الطبيب تلقائياً')}},30000);
+let lastAct=Date.now();for(const x of['pointerdown','keydown'])addEventListener(x,()=>lastAct=Date.now(),true);
+if(0)setInterval(()=>{if(role==='doc'&&Date.now()-lastAct>15*60000){docUnlocked=false;document.querySelectorAll('.dlg.on').forEach(d=>d.classList.remove('on'));setRole('sec');toast('قُفل قسم الطبيب تلقائياً')}},30000);
 setInterval(()=>{if($('fDate').value<today()&&!$('fName').value){$('fDate').value=today();$('dayPick').value=today();$('qDay').value=today();renderAll()}},60000);
 
 // ---------- Firebase: الدخول والمزامنة ----------
