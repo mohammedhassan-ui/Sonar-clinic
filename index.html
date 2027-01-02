@@ -172,6 +172,10 @@ header{padding-top:max(14px,env(safe-area-inset-top))!important}
     <div class="mut" id="fdMsg" style="font-size:13px;margin-top:4px">اربط المجلد اللي تحفظ بيه تقارير Word، وكل تقرير جديد ينضاف لمريضه تلقائياً ويصير «منجز».</div>
     <button class="btn sm" id="fdReview" hidden style="margin-top:6px"></button>
   </div>
+  <div id="dropZone" class="flag" style="display:block;margin-top:8px;border:2px dashed var(--pri2);text-align:center;cursor:pointer">
+    📥 <b>اسحب تقارير Word هنا</b> (أكثر من ملف مرة وحدة)، أو <u>اضغط لاختيار عدة ملفات</u>. كل تقرير يروح لمريضه بالاسم.
+    <input type="file" id="bulkFile" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden>
+  </div>
   <div class="bar mut" style="margin:8px 0;font-size:13px"><span class="badge" style="background:#1565c0;color:#fff">أول مرة</span><span class="badge" style="background:#1b5e20;color:#fff">فاحص سابقاً</span><span class="badge" style="background:#c62828;color:#fff">مجاني</span></div><h3 style="margin:14px 0 6px">⏳ في الانتظار <span class="badge b-norep" id="qWaitN">0</span></h3>
   <div class="scroll"><table class="stack" id="qTable"></table></div>
   <h3 style="margin:18px 0 6px">✅ منجز <span class="badge b-rep" id="qDoneN">0</span></h3>
@@ -697,6 +701,24 @@ $('attFile').onchange=async()=>{const f=$('attFile').files[0];const v0=S.visits[
   const v=Object.assign({},v0,{find:r.findings||v0.find||'',imp:r.impression||v0.imp||'',done:true,src:f.name});v.hasFile=await DOCS.put(v,f);await put('visits',v);
   toast('تم حفظ تقرير '+v.name+' وتحوّل للمنجز')};
 
+/* ---------- عدة تقارير مرة وحدة ---------- */
+function matchToday(nm,wait){let m=wait.filter(v=>norm(v.name)===nm);if(m.length===0&&nm){const w=nm.split(' ').filter(x=>x.length>2);const f2=wait.filter(v=>w.length>=2&&w.filter(x=>norm(v.name).includes(x)).length>=Math.min(3,w.length));if(f2.length===1)m=f2}return m}
+async function bulkAttach(files){files=[...files].filter(f=>/\.docx$/i.test(f.name)&&!f.name.startsWith('~$'));if(!files.length){toast('اختار ملفات Word (.docx)');return}
+  const t=today();const wait=Object.values(S.visits).filter(v=>v.date===t&&!v.ext&&!v.done);let got=0;const rev=[];
+  for(const f of files){let r;try{r=RI.parseReport(RI.docxLines(await RI.unzipEntry(await f.arrayBuffer(),'word/document.xml')))}catch(e){toast('تعذّرت قراءة '+f.name);continue}
+    const m=matchToday(norm(r.name||baseName(f.name)),wait);
+    if(m.length===1&&(!r.date||r.date===t)){const v=Object.assign({},S.visits[m[0].id],{find:r.findings||'',imp:r.impression||'',done:true,src:f.name});v.hasFile=await DOCS.put(v,f);await put('visits',v);wait.splice(wait.indexOf(m[0]),1);got++}
+    else rev.push(f)}
+  toast(`انحفظ ${got} تقرير تلقائياً`+(rev.length?` — ${rev.length} يحتاج تختار مريضه`:''));
+  if(rev.length){impQ=rev;impNext()}}
+const dz=$('dropZone');
+dz.onclick=e=>{if(e.target.id!=='bulkFile'){$('bulkFile').value='';$('bulkFile').click()}};
+$('bulkFile').onchange=()=>bulkAttach($('bulkFile').files);
+dz.ondragover=e=>{e.preventDefault();dz.style.background='var(--soft)'};dz.ondragleave=()=>dz.style.background='';
+dz.ondrop=e=>{e.preventDefault();dz.style.background='';bulkAttach(e.dataTransfer.files)};
+document.addEventListener('dragover',e=>{if(role==='doc'&&getComputedStyle($('queue')).display!=='none')e.preventDefault()});
+document.addEventListener('drop',e=>{if(!e.target.closest('#dropZone')&&e.dataTransfer?.files?.length&&role==='doc'&&getComputedStyle($('queue')).display!=='none'){e.preventDefault();bulkAttach(e.dataTransfer.files)}});
+
 /* ---------- مجلد التقارير على الحاسبة ---------- */
 const FD={h:null,busy:false,review:[]};
 const fdOK='showDirectoryPicker' in window;
@@ -704,17 +726,20 @@ function fdDB(){return new Promise((res,rej)=>{const r=indexedDB.open('sonar_fol
 async function fdGet(){try{const db=await fdDB();return await new Promise(res=>{const q=db.transaction('h').objectStore('h').get('dir');q.onsuccess=()=>res(q.result||null);q.onerror=()=>res(null)})}catch(e){return null}}
 async function fdPut(h){try{const db=await fdDB();db.transaction('h','readwrite').objectStore('h').put(h,'dir')}catch(e){}}
 const fdSeen=()=>{try{return JSON.parse(LS.get(KEY+'_seen')||'{}')}catch(e){return{}}};
-function fdUI(msg){$('fdBar').style.display=role==='doc'?'block':'none';if(!fdOK){$('fdLink').hidden=true;$('fdMsg').textContent='ربط المجلد يشتغل على Chrome أو Edge في الحاسبة. بالتلفون استعمل زر «إضافة تقرير Word» بالأرشيف.';return}
+function fdUI(msg){$('fdBar').style.display=role==='doc'?'block':'none';$('dropZone').style.display=role==='doc'?'block':'none';if(!fdOK){$('fdLink').hidden=true;$('fdMsg').textContent='ربط المجلد يشتغل على Chrome أو Edge في الحاسبة. بالتلفون استعمل زر «إضافة تقرير Word» بالأرشيف.';return}
   $('fdName').textContent=FD.h?FD.h.name:'غير مربوط';$('fdLink').textContent=FD.h?'تغيير المجلد':'ربط مجلد';$('fdScan').hidden=!FD.h;if(msg)$('fdMsg').textContent=msg;
   $('fdReview').hidden=!FD.review.length;$('fdReview').textContent=FD.review.length+' تقرير يحتاج تأكيد المريض — افتح';}
 
-async function* fdFiles(dir,depth){for await(const [n,h] of dir.entries()){if(h.kind==='file'&&/\.docx$/i.test(n)&&!n.startsWith('~$'))yield h;else if(h.kind==='directory'&&depth<2)yield* fdFiles(h,depth+1)}}
+async function* fdFiles(dir,depth){const it=dir.entries();while(true){let r;try{r=await it.next()}catch(e){return}if(r.done)return;const [n,h]=r.value;
+  if(h.kind==='file'&&/\.docx$/i.test(n)&&!n.startsWith('~$'))yield h;else if(h.kind==='directory'&&depth<2&&!/^(\$|system volume|windows|program|appdata|node_modules|\.)/i.test(n))yield* fdFiles(h,depth+1)}}
+const fdRoot=h=>!h||/^[\\/]$|^[a-z]:[\\/]?$/i.test(h.name)||h.name==='';
 async function fdScan(ask){if(!FD.h||FD.busy||role!=='doc')return;FD.busy=true;
   try{let pm=await FD.h.queryPermission({mode:'read'});if(pm!=='granted'&&ask)pm=await FD.h.requestPermission({mode:'read'});
     if(pm!=='granted'){fdUI('اضغط «سحب التقارير الآن» حتى تسمح للبرنامج يقرأ المجلد.');return}
+    if(fdRoot(FD.h)){fdUI('⚠️ اخترت القرص كامل ('+FD.h.name+'). دوس «تغيير المجلد» واختار المجلد اللي بيه تقارير Word بس، مثلاً مجلد «تقارير السونار» داخل المستندات.');return}
     const seen=fdSeen(),t=today(),start=new Date(t+'T00:00:00').getTime();let got=0,add=[];
     const wait=Object.values(S.visits).filter(v=>v.date===t&&!v.ext&&!v.done);
-    for await(const fh of fdFiles(FD.h,0)){const f=await fh.getFile();const k=f.name+'|'+f.lastModified+'|'+f.size;if(seen[k])continue;
+    for await(const fh of fdFiles(FD.h,0)){let f;try{f=await fh.getFile()}catch(e){continue}const k=f.name+'|'+f.lastModified+'|'+f.size;if(seen[k])continue;
       let r;try{r=RI.parseReport(RI.docxLines(await RI.unzipEntry(await f.arrayBuffer(),'word/document.xml')))}catch(e){seen[k]=1;continue}
       const nm=norm(r.name||baseName(f.name));const fresh=f.lastModified>=start;
       let m=wait.filter(v=>norm(v.name)===nm);
@@ -724,8 +749,8 @@ async function fdScan(ask){if(!FD.h||FD.busy||role!=='doc')return;FD.busy=true;
     LS.set(KEY+'_seen',JSON.stringify(seen));FD.review.push(...add);
     fdUI((got?`✔ انضاف ${got} تقرير وتحوّل للمنجز. `:'')+'آخر فحص للمجلد: '+new Date().toLocaleTimeString('ar-IQ',{hour:'2-digit',minute:'2-digit'})+(add.length?` — ${add.length} تقرير ما عرفت مريضه.`:''));
     if(got)toast('انضاف '+got+' تقرير من المجلد')}
-  catch(e){fdUI('تعذّر قراءة المجلد: '+e.message)}finally{FD.busy=false}}
-$('fdLink').onclick=async()=>{try{const h=await window.showDirectoryPicker({id:'sonar-reports',mode:'read'});FD.h=h;await fdPut(h);
+  catch(e){fdUI(e.name==='NotFoundError'?'المجلد انحذف أو انتقل. دوس «تغيير المجلد» واختاره مرة ثانية.':e.name==='NotAllowedError'?'ما سمحت للبرنامج يقرأ المجلد. دوس «سحب التقارير الآن» ووافق.':'تعذّر قراءة المجلد. دوس «تغيير المجلد» واختار مجلد التقارير نفسه، مو القرص كامل.')}finally{FD.busy=false}}
+$('fdLink').onclick=async()=>{try{const h=await window.showDirectoryPicker({id:'sonar-reports',mode:'read',startIn:'documents'});if(fdRoot(h)){toast('اختار مجلد التقارير نفسه، مو القرص كامل');return}FD.h=h;await fdPut(h);
   if(!LS.get(KEY+'_seenInit')){/* أول ربط: التقارير القديمة تُعلَّم مقروءة، ويُسحب تقرير اليوم فقط */LS.set(KEY+'_seenInit','1')}
   fdUI('تم ربط المجلد.');fdScan(true)}catch(e){if(e.name!=='AbortError')toast('تعذّر: '+e.message)}};
 $('fdScan').onclick=()=>fdScan(true);
@@ -881,13 +906,16 @@ let localCopy=null;
 $('bPush').onclick=async()=>{if(!localCopy)return;if(await ask('رفع '+Object.keys(localCopy.visits).length+' فحص من هذا الجهاز إلى البيانات المشتركة؟')){await mergeIn(localCopy);$('bPush').hidden=true;toast('تم الرفع')}};
 
 /* ---------- الإصدارات ---------- */
-const VERSION='2.4 — تطبيق';
+const VERSION='2.5 — تطبيق';
 const CHANGES=[
+ ['1.14','سحب أو اختيار عدة تقارير Word مرة وحدة بقائمة الطبيب، وكل تقرير يروح لمريضه'],
+ ['2.5','سحب عدة تقارير Word مرة وحدة، وإصلاح ربط مجلد التقارير'],
  ['2.4','زر «📎 ملف Word» لكل مريض، وحفظ ملف Word الأصلي كاملاً'],
  ['2.3','مرضى اليوم: في الانتظار ومنجز، وسحب تقارير Word من مجلد بالحاسبة'],
  ['2.2','إضافة تقارير Word الجاهزة إلى ملف المريض'],
  ['2.1','فصل العيادتين في التطبيق: كل سكرتيرة ترى عيادتها فقط، أو كلتيهما'],
  ['2.0','تطبيق يُثبَّت على الأجهزة، دخول بالإيميل لكل سكرتيرة، عمل بدون إنترنت مع مزامنة تلقائية'],
+ ['1.14','إصلاح ربط المجلد: منع اختيار القرص كامل، وتخطي الملفات المحمية، ورسائل واضحة بالعربي'],
  ['1.12','زر «📎 ملف Word» جنب كل مريض بقائمة الطبيب، وملف Word الأصلي ينحفظ كاملاً ويفتح مثل ما هو'],
  ['1.11','قائمة الطبيب تعرض مرضى اليوم فقط: في الانتظار ومنجز. ربط مجلد التقارير بالحاسبة وسحب تقارير Word تلقائياً لمرضاها'],
  ['1.10','إضافة تقارير Word الجاهزة إلى ملف المريض من الأرشيف (يقرأ الاسم والتاريخ والنتائج)'],
